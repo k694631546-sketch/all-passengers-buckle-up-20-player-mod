@@ -1,0 +1,26 @@
+# Normalize text files in the repository, then use native Windows endings where
+# Windows tooling requires or prefers them.
+* text=auto
+/.gitattributes text eol=lf
+/.editorconfig text eol=lf
+/.gitignore text eol=lf
+LICENSE text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.cs text eol=crlf
+*.lua text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.txt text eol=crlf
+
+# Binary release inputs/assets
+*.exe binary
+*.dll binary
+*.zip binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
