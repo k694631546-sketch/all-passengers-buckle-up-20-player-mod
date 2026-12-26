@@ -12,13 +12,13 @@ Raise the room limit from the vanilla **6** players to **6–20** (default **20*
 
 > **中文简介：**《ALL PASSENGERS BUCKLE UP Demo》开源多人模组。在游戏里按 **F3**，可把原本 6 人的房间上限调到 **6–20 人**（默认 20 人），并保留进行中航班的空位，让后来者可以**中途加入**。安装只需解压后双击 `Install.bat`，无需 Thunderstore。完整中文说明请看 **[README.zh-CN.md](README.zh-CN.md)**。
 
-![TJ20Plus in-game panel — Simplified Chinese](docs/screenshots/panel-f3.jpg)
+![TJ20Plus earlier v2 in-game panel — Simplified Chinese](docs/screenshots/panel-f3.jpg)
 
-*Real in-game screenshot of TJ20Plus v2.0.0 on the tested Steam demo build. English panel: [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg).*
+*Screenshot of the earlier v2 panel, retained to document the functional tests. The current **v3.1.0 Apple-glass** panel is a complete redesign with real background blur, light/dark themes and an opacity slider (see [Features](#features)). English v2 panel: [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg).*
 
 ## Quick start
 
-1. Download **`TJ20Plus-v2.0.0.zip`** from the [Releases](../../releases/latest) page.
+1. Download the latest **`TJ20Plus-v3.1.0.zip`** from the [Releases](../../releases/latest) page.
 2. Fully exit _ALL PASSENGERS BUCKLE UP_.
 3. Extract the ZIP to a normal folder outside the game directory (for example, Desktop).
 4. Double-click **`Install.bat`**.
@@ -32,7 +32,8 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 
 - **Room capacity from 6 to 20, adjustable in-game** — total players including the host. Default is **20**. Type a number and click **Apply**; **Reset to 20** restores the maximum.
 - **True late join / join-in-progress support** — the vanilla full-room cutoff comes from two separate 6-slot limits. TJ20Plus raises both the Steam session’s public capacity (`NumPublicConnections`) and the running game’s `GameSession.MaxPlayers`, so in-progress flights that still have room remain joinable instead of hitting “flight is full” at 6.
-- **Game-styled in-game panel** — navy/coral theme matching the game, no debug-looking overlay. Toggle it any time with **F3**.
+- **Apple iOS-inspired glass UI** — a native-feeling translucent panel with 20–28 px rounded corners, hairline highlight borders, soft layered shadows and real UMG `BackgroundBlur`. Choose **Auto / Light / Dark**; the choice is remembered. Theme colours and materials animate smoothly, and the panel opens with a restrained fade + scale + slide.
+- **Adjustable glass opacity** — a **Glass opacity** slider (35%–95%) controls the frost tint on the glass panel; it persists to `config.txt` as `glassopacity=` and is restored at launch.
 - **Bilingual UI** — complete **简体中文** and **English** text. Default **Auto** follows the game language; you can also select a language manually and it is remembered.
 - **Rebindable hotkey** — choose F1–F12, A–Z, 0–9 or Space. Press `Esc` to cancel recording. The new key works immediately and persists across restarts.
 - **Non-blocking Apply** — the checked helper runs on a background thread, so the game does not freeze while the limit is applied.
@@ -48,7 +49,7 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 | Steam AppID | `5734740` |
 | Platform | Windows 10 / 11 x64 |
 | Mod loader | RE-UE4SS **v4.0.0** (bundled in the release ZIP) |
-| Mod version | TJ20Plus **v2.0.0** |
+| Mod version | TJ20Plus **v3.1.0** |
 | Author | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
 Other game builds are **not** claimed to be compatible. The native helper refuses to patch unknown signatures; meanwhile the purely Lua UI can still be opened.
@@ -81,7 +82,7 @@ Tips:
 
 ### 3. Change the interface language
 
-Choose **Auto**, **简体中文**, or **English**. The active choice is highlighted in coral orange and applied to the entire panel immediately. Manual choices are remembered; choose **Auto** to follow the game again.
+Choose **Auto**, **简体中文**, or **English**. The active choice is highlighted in the iOS-style accent colour and applied to the entire panel immediately. Manual choices are remembered; choose **Auto** to follow the game again.
 
 ### 4. Rebind the hotkey
 
@@ -103,11 +104,15 @@ The panel saves to:
 limit=20
 language=auto
 hotkey=F3
+theme=auto
+glassopacity=72
 ```
 
 - `limit` — integer from 6 to 20.
 - `language` — `auto` (follow the game), `zh` (manual Simplified Chinese), or `en` (manual English).
 - `hotkey` — `F1`–`F12`, `A`–`Z`, `Zero`–`Nine` (number-row keys), or `SpaceBar`. Unsupported values fall back to `F3`.
+- `theme` — `auto` (follow the Windows light/dark setting), `light`, or `dark`.
+- `glassopacity` — glass panel opacity, integer from 35 to 95 (percent).
 
 You can edit the file in Notepad while the game is closed; normally you never need to, because the panel writes it for you.
 
@@ -115,7 +120,7 @@ You can edit the file in Notepad while the game is closed; normally you never ne
 
 ### Option A — one-click installer (recommended)
 
-1. Download `TJ20Plus-v2.0.0.zip` from [Releases](../../releases/latest) and extract it.
+1. Download `TJ20Plus-v3.1.0.zip` from [Releases](../../releases/latest) and extract it.
 2. Exit the game completely.
 3. Run `Install.bat`.
    - Locates Steam and the demo automatically.
@@ -161,12 +166,14 @@ TJ20Plus is tested on the real game installation, not only analysed statically. 
 | Item | Status | Evidence |
 |---|---|---|
 | Auto-apply 20 at startup; write and read back both native limits | **Passed** | Helper log: `applied ... limit=20`; byte read-back shows `14` at both patch sites |
-| F3 opens/closes the game-styled Chinese panel | **Passed** | Screenshot above; tested both panel states |
+| F3 opens/closes the redesigned Chinese panel | **Passed** | Tested both panel states; the screenshot above documents the earlier v2 skin |
 | Chinese / English rendering, automatic and manual language switching | **Passed** | Both panel screenshots; real mouse clicks switched `en`/`zh` and logs matched |
 | Apply / Reset 20 via real mouse clicks | **Passed** | User clicked the buttons; helper log recorded the applied limit 20 |
 | Rebind hotkey, old key disabled, restore after restart | **Passed** | F3→F2→F3 with real clicks and keys; controlled F3→F4 and restart still used F4; Esc cancelled; restored to F3 |
 | Non-blocking background Apply — one helper call per click | **Passed** | Limit 12 applied asynchronously with exactly one helper call; Reset to 20 followed; a repeated-callback bug was fixed and re-tested |
 | Test hooks removed; installed clean build verified | **Passed** | No `dev_command`/test harness in the release; installed `main.lua` matches the source |
+| Apple-glass UI (v3.0.0) — rounded glass, light/dark/auto themes, language and hotkey rows | **Passed** | Built and exercised on the live game; `TJ20Plus.log` recorded `glass ready` and `settings rows ready` with no UI errors |
+| Real backdrop blur + glass opacity slider (v3.1.0) | **Passed** | Live log `glass slider ready`; control/binding count rose 68 → 76; dragging the slider persisted `glassopacity=95` to `config.txt` and the game stayed stable |
 | Two Steam accounts, >6 players and late join end-to-end | **Not verified locally** | Only one Steam account is available; a second instance on the same account stops at “Connecting to Steam…”. We do not claim unverified multiplayer success |
 
 ### About late join and the remaining risk
@@ -181,7 +188,7 @@ The one thing that cannot be exercised on a single Steam account is the moment a
 |---|---|
 | F3 does nothing | Completely exit and restart the game after installation. Check `TJ20Plus.log` for `UI ready (hotkey=...)`. The key may be intercepted by an IME or another overlay; change `hotkey=` in `config.txt` or rebind inside the panel. |
 | Panel says the patch failed | Open `Scripts\bin\TJ20Helper.log`: the game may have updated (signature mismatch), the helper may be quarantined, or the game process may not be accessible. The helper refuses to patch unknown builds by design. |
-| Buttons do not react | Keep the game window in the foreground and move the mouse over the panel once; ModMenu uses the engine’s real pointer and `UButton` state. |
+| Buttons do not react | Keep the game window in the foreground and move the mouse over the panel once; the custom UI uses the engine’s real pointer plus UMG `UButton` hit-testing. |
 | A newly created room is still 6 players | Apply the new limit first, then **leave the old room and host a new one**. Existing Steam lobbies are not re-advertised in place. |
 | A mod update broke after a game patch | Do not look for a way to force-write memory. The signature guard prevents damage; a new version must remap the RVAs/signatures documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). |
 | Completely restore vanilla | Run `Uninstall.bat` and restart the game; all memory patches disappear with the process. |
@@ -229,9 +236,10 @@ This release targets the Steam demo build `1.0.0-27472029`. Other builds are not
 │  ├─ config.txt                    default: limit=20, language=auto, hotkey=F3
 │  ├─ enabled.txt
 │  └─ Scripts/
-│     ├─ main.lua                   panel, i18n, hotkey rebinding, config, apply logic
+│     ├─ main.lua                   app logic, i18n, hotkey rebinding, config, apply logic
 │     ├─ bin/TJ20Helper.exe         signature-checked memory helper
-│     └─ lib/ModMenu/               vendored MIT ModMenu v1.4.0 with local theme/input changes
+│     ├─ lib/AppleUI.lua            self-contained Apple-glass UMG design system and panel
+│     └─ lib/ModMenu/               vendored MIT ModMenu v1.4.0 (engine input backend and helpers)
 ├─ helper_src/TJ20Helper.cs         C# source of the native helper
 ├─ redist/UE4SS_v4.0.0.zip          unmodified official UE4SS release + its license
 ├─ docs/
@@ -242,7 +250,7 @@ This release targets the Steam demo build `1.0.0-27472029`. Other builds are not
 │  └─ screenshots/                  real Chinese and English panel screenshots
 └─ tools/
    ├─ build.ps1                     rebuild TJ20Helper.exe from source
-   └─ package.ps1                   create dist/TJ20Plus-v2.0.0.zip and its SHA-256
+   └─ package.ps1                   create dist/TJ20Plus-v3.1.0.zip and its SHA-256
 ```
 
 ## Build and package from source
@@ -255,7 +263,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1` rebuilds `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe` from `helper_src\TJ20Helper.cs`.
-- `tools\package.ps1` produces `dist\TJ20Plus-v2.0.0.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
+- `tools\package.ps1` produces `dist\TJ20Plus-v3.1.0.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
 - Lua files are plain text interpreted by UE4SS; they need no compilation.
 
 ## Contributing, security and license

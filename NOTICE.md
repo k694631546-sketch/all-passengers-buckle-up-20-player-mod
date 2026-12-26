@@ -19,11 +19,17 @@ These components remain under their respective licenses and copyrights. Their or
 | RE-UE4SS | v4.0.0 | UE4SS team, Narknon and contributors — <https://github.com/UE4SS-RE/RE-UE4SS> | MIT | [redist/UE4SS_v4.0.0.zip](redist/UE4SS_v4.0.0.zip) (original `ue4ss/LICENSE` inside), [redist/LICENSE-UE4SS.txt](redist/LICENSE-UE4SS.txt) |
 | ModMenu Framework | v1.4.0 | Matthew “arvidson” — <https://github.com/arvidson/ue4ss-ModMenu> | MIT | [mod/TJ20Plus/Scripts/lib/ModMenu/LICENSE](mod/TJ20Plus/Scripts/lib/ModMenu/LICENSE), original README included in that folder |
 
+### AppleUI / 原创玻璃拟态界面
+
+`mod/TJ20Plus/Scripts/lib/AppleUI.lua` is an original TJ20Plus file written by **HunNingTuu** in 2026 and is licensed under the project's MIT License. It implements the Apple iOS-inspired design tokens, light/dark themes, glass-panel components, animations and the custom panel used since v3.0.0. It does not copy code or assets from Apple Inc.; “Apple”, “iOS”, “Control Center” and related names are referenced only as design inspiration and belong to their respective owners.
+
+`mod/TJ20Plus/Scripts/lib/AppleUI.lua` 是 **HunNingTuu** 于 2026 年为 TJ20Plus 原创的界面文件，同样采用本项目 MIT 许可。它实现了自 v3.0.0 起使用的 iOS 原生风格设计令牌、浅色／深色主题、玻璃组件、动效与自绘面板。本项目未复制 Apple Inc. 的代码或素材；文中提及 Apple、iOS、Control Center 仅作设计风格说明，相关名称归其权利人所有。
+
 ### Local changes to ModMenu / 对 ModMenu 的本地修改
 
-The copy under `mod/TJ20Plus/Scripts/lib/ModMenu/` is a modified MIT-licensed copy of ModMenu v1.4.0. The local theme, bilingual chrome, and rebindable-hotkey additions were written for TJ20Plus by **HunNingTuu** in 2026 and are documented in [docs/ModMenu-LOCAL-CHANGES.md](docs/ModMenu-LOCAL-CHANGES.md). ModMenu's original copyright notice and MIT license remain in place.
+The copy under `mod/TJ20Plus/Scripts/lib/ModMenu/` is a modified MIT-licensed copy of ModMenu v1.4.0. From v3.x it is kept in the package as the engine input/cursor backend and for helper functions; the visible Apple-glass skin is the separate original `lib/AppleUI.lua`, not a ModMenu theme. Earlier local theme, bilingual chrome and rebindable-hotkey additions written for TJ20Plus by **HunNingTuu** in 2026 remain recorded in [docs/ModMenu-LOCAL-CHANGES.md](docs/ModMenu-LOCAL-CHANGES.md). ModMenu's original copyright notice and MIT license remain in place.
 
-`mod/TJ20Plus/Scripts/lib/ModMenu/` 是 MIT 许可的 ModMenu v1.4.0 的本地修改副本。为 TJ20Plus 增加的游戏主题、双语标题栏与面板内改键功能由 **HunNingTuu** 于 2026 年编写，详见 [docs/ModMenu-LOCAL-CHANGES.md](docs/ModMenu-LOCAL-CHANGES.md)。ModMenu 的原始版权声明与 MIT 许可原样保留，这些本地修改不代表 ModMenu 上游官方版本。
+`mod/TJ20Plus/Scripts/lib/ModMenu/` 是 MIT 许可的 ModMenu v1.4.0 的本地修改副本。自 v3.x 起，它仅作为引擎输入／光标后端与辅助函数保留；可见的 Apple 玻璃皮肤来自独立的原创文件 `lib/AppleUI.lua`，不是 ModMenu 主题。TJ20Plus 在 v2 时期为 ModMenu 增加的本地主题、双语标题栏与面板内改键代码仍保留在本地副本中，详见 [docs/ModMenu-LOCAL-CHANGES.md](docs/ModMenu-LOCAL-CHANGES.md)。ModMenu 的原始版权声明与 MIT 许可原样保留，这些本地修改不代表 ModMenu 上游官方版本。
 
 ## Trademarks and game assets / 商标与游戏资产
 

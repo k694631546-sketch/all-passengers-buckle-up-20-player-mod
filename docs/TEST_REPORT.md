@@ -1,4 +1,4 @@
-# TJ20Plus v2.0.0 测试报告
+# TJ20Plus v3.1.0 测试报告（含 v2.0.0 历史实测记录）
 
 测试日期：2026-12-26（Asia/Singapore，UTC+8）  
 环境：Windows x64；Steam 正版 **ALL PASSENGERS BUCKLE UP Demo**，AppID `5734740`，游戏构建 **v1.0.0-27472029**  
@@ -11,9 +11,26 @@
 | 原版 `TrashJet-Win64-Shipping.exe`（未修改磁盘文件） | `02EFD8BA20A441A63B78250D552BBC270397A8C71C5A9C895247319E8D5F0406` |
 | 官方 `UE4SS_v4.0.0.zip` | `251AD0D1381A241750E036F5918CBF2B5D7EC58EBC608CB2DD09D459D0C81E45` |
 | `TJ20Helper.exe`（最终源码重建，随开源发布包） | `7AE9DFDEC5C03081C86CFCCA343266AF0B0F88D4A92D77A819CCE93F51B6F8A5` |
-| 最终 `TJ20Plus-v2.0.0.zip` | 打包后写入最终交付说明（同目录 `.sha256` 文件） |
+| 最终 `TJ20Plus-v3.1.0.zip` | 打包后写入最终交付说明（同目录 `.sha256` 文件） |
 
-Native 补丁只写入运行中进程内存，每次退出消失；原版 exe/pak 在磁盘上未改动。界面、语言与快捷键是纯 Lua；`Mods/TJ20Plus/Scripts/main.lua` 包含全部界面代码。ModMenu 为本地修改的 MIT v1.4.0（修改记录 `docs/ModMenu-LOCAL-CHANGES.md`）。
+## 0. v3.1.0 / v3.0.0 界面重设计测试记录（2026-12-26）
+
+> v3 的成绩以实际构建、运行日志和用户实机操作为准；下方 §2 起的 T1–T18 为 v2.0.0 的历史回归记录，原生补丁与安装器行为在 v3 中保持不变。
+
+| 编号 | 项目 | 结果 | 证据/说明 |
+|---|---|---|---|
+| V3-1 | Apple 玻璃拟态面板在真实游戏中构建 | **PASS** | `TJ20Plus.log` 记录 `glass ready`、`settings rows ready`，无界面报错；面板通过 `AddToViewport` 显示并可用 F3 开关 |
+| V3-2 | 架构问题修复：自绘 UMG 控件必须进入面板 `WidgetTree` | **PASS（修复后复测）** | 修复前仅调用父控件 `AddChild` 导致控件存在但不可见；将根控件构造进 `WidgetTree` 后实际可见并接受输入 |
+| V3-3 | 胶囊圆角与玻璃几何修复 | **PASS** | 将误导的 `RoundingType=1` 改为正确的固定圆角，修正后大圆角／胶囊正常显示 |
+| V3-4 | 浅色／深色／自动主题、设计令牌、可读性与主题持久化 | **PASS（实机运行+用户操作）** | 主题由 `AppleUI.lua` 的浅色／深色设计令牌驱动；在实机中打开、切换并写回 `config.txt`，详见 `CHANGELOG.md` 的 3.0.0 条目 |
+| V3-5 | 真实背景模糊（v3.1.0） | **PASS** | `BackgroundBlur.BlurStrength` 提升至 22；实机日志出现 `glass slider ready`，无崩溃 |
+| V3-6 | 玻璃透明度滑块（35%–95%）与持久化 | **PASS** | 控件/绑定计数由 68 增至 76；用户实际拖动后 `config.txt` 写入 `glassopacity=95`，证明值变化、材质更新与保存链路生效 |
+| V3-7 | 版本同步与发布卫生 | **PASS** | `main.lua`、`AppleUI.lua` 页脚、`package.ps1`、README、CI workflow 均为 v3.1.0；发布 ZIP 中无测试钩子，默认配置 `theme=auto`、`glassopacity=72` |
+| V3-8 | 离开主菜单进入飞行后 F3 面板被游戏移除菜单层 | **已修复，待重启复测** | 16:17–16:18 在机场场景按 F3，《TJ20Plus.log》记录 `opened`，但截图只见场景、不见面板；判断为菜单→飞行切换时游戏移除了 UMG 根。已在 `AppleUI.Open` 每次显示前检查 `IsInViewport()` 并按需 `RemoveFromViewport`＋`AddToViewport(1005)`，打开期间每 0.5 秒自动重挂载。因用户正在游戏内，未强制重启验证；旧进程仍加载修复前脚本。 |
+
+**诚实边界：** 本机仅有一个 Steam 账号，无法模拟第二名真实玩家；V3 的界面与滑块已经实机验证，但 7–20 人与中途加入的跨账号端到端结论仍以 §3 的未验证边界为准。`docs/screenshots/panel-f3.jpg` 与 `panel-f3-en.jpg` 是 v2 皮肤的历史截图，不代表 v3 的新外观。
+
+Native 补丁只写入运行中进程内存，每次退出消失；原版 exe/pak 在磁盘上未改动。界面是纯 Lua：自 v3 起 `Mods/TJ20Plus/Scripts/lib/AppleUI.lua` 负责 Apple 玻璃拟态设计系统与面板绘制，`main.lua` 负责应用逻辑、双语、快捷键重绑与配置；`lib/ModMenu/` 是本地修改的 MIT v1.4.0 输入／光标后端（修改记录 `docs/ModMenu-LOCAL-CHANGES.md`）。
 
 ## 2. 实测结果（v2.0.0 界面重构后）
 

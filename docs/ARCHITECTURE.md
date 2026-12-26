@@ -2,6 +2,8 @@
 
 本文件记录为什么这样实现、改动的是哪两处内存指令、如何在中途加入场景下生效，以及游戏更新后如何重新适配。仅用于学习研究与个人联机。
 
+> **v3.1.0 说明：** 下方架构图与部分小节沿用了 v2 时期的界面描述。自 v3.0.0 起，可见面板由原创的纯 Lua UMG/Slate 控制器 `mod/TJ20Plus/Scripts/lib/AppleUI.lua` 绘制（设计令牌、浅色／深色／自动主题、真实 `BackgroundBlur`、玻璃透明度滑块）；`main.lua` 只负责应用逻辑、双语、快捷键与配置；`lib/ModMenu/` 仅作为引擎输入／光标后端与辅助函数保留。两处原生内存补丁（Steam 公开容量与 `GameSession.MaxPlayers`）与 v2 完全相同。
+
 ## 1. 总览
 
 ```
@@ -9,8 +11,8 @@ All Passengers Buckle Up Demo (UE5 / Shipping exe)
 │
 ├─ UE4SS v4.0.0 (注入加载器, dwmapi.dll → ue4ss\UE4SS.dll)
 │   └─ Lua mod "TJ20Plus"
-│       ├─ ui.lua       ── vendored ModMenu Framework v1.4.0（UMG/Slate，纯 Lua）
-│       ├─ main.lua     ── F3 由 ModMenu 接管；配置/校验/状态；调用 helper
+│       ├─ lib/AppleUI.lua ── 自绘 Apple 玻璃拟态 UMG 面板（设计令牌、主题、真实模糊、滑块）
+│       ├─ main.lua     ── 应用逻辑、双语、快捷键重绑、配置/校验/状态；调用 helper
 │       └─ os.execute → TJ20Helper.exe apply <6..20>
 │                              │ OpenProcess / ReadProcessMemory / WriteProcessMemory
 │                              ▼

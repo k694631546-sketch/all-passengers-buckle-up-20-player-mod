@@ -12,13 +12,13 @@
 
 > **English TL;DR:** An open-source UE4SS multiplayer mod for the Steam demo of _ALL PASSENGERS BUCKLE UP_. Press **F3** in game to raise the room limit from 6 up to **20** (default 20) and let friends **join flights already in progress** while seats are open. Extract the release ZIP, run `Install.bat`, launch through Steam. Full English guide: **[README.md](README.md)**.
 
-![TJ20Plus 游戏内面板——简体中文](docs/screenshots/panel-f3.jpg)
+![TJ20Plus 旧版 v2 游戏内面板——简体中文](docs/screenshots/panel-f3.jpg)
 
-*TJ20Plus v2.0.0 在实测 Steam Demo 上的真实游戏内截图。英文界面见 [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg)。*
+*上图是旧版 v2 面板截图，仅用于保留功能测试记录。当前 **v3.1.0 Apple 玻璃拟态** 面板已完全重新设计：真实背景模糊、浅色／深色主题与玻璃透明度滑块（见[功能一览](#功能一览)）。旧版英文界面见 [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg)。*
 
 ## 快速开始
 
-1. 从 [Releases](../../releases/latest) 页面下载 **`TJ20Plus-v2.0.0.zip`**。
+1. 从 [Releases](../../releases/latest) 页面下载 **`TJ20Plus-v3.1.0.zip`**。
 2. **完全退出**《ALL PASSENGERS BUCKLE UP》。
 3. 把 ZIP 解压到游戏目录以外的普通文件夹（例如桌面）。
 4. 双击 **`Install.bat`**。
@@ -32,7 +32,8 @@
 
 - **游戏内调节房间容量 6–20 人**：人数包含主机，默认 **20 人**。在面板输入数字后点「应用」；点「恢复 20 人」立即回到最大值。
 - **真正的中途加入支持**：原版“航班已满”来自两个彼此独立的 6 人闸门——Steam 会话公开连接名额 `NumPublicConnections`，以及运行中的 `GameSession.MaxPlayers`。TJ20Plus 同时放大两处，使仍在进行中且尚有空位的航班继续可加入，而不会在第 6 人被卡住。
-- **与游戏同风格的面板**：海军蓝／珊瑚橙配色、圆角标题、橙色主按钮与选中态、深色分隔线，不再是灰暗调试界面；随时按 **F3** 开关。
+- **Apple iOS 原生感玻璃界面**：半透明磨砂玻璃面板、20–28 px 大圆角、1px 半透明高光描边、柔和多层阴影与真实 UMG `BackgroundBlur` 背景模糊；支持 **自动／浅色／深色** 主题并记住选择。主题颜色与材质平滑过渡，面板以克制的淡入＋缩放＋上移动效弹出。
+- **可调玻璃透明度**：设置区新增「玻璃透明度」滑块（35%–95%），直接调节玻璃磨砂底色浓度；数值以 `glassopacity=` 自动保存到 `config.txt`，下次启动恢复。
 - **完整中英双语界面**：默认「自动」跟随游戏语言；也可手动选「简体中文」或「English」，选择会被记住。
 - **可自由改键**：支持 **F1–F12、A–Z、0–9、空格**；录制时按 `Esc` 取消。新按键立即生效，重启后保持。
 - **应用上限不卡顿**：带签名校验的辅助程序在后台线程调用，应用时不会冻结游戏。
@@ -48,7 +49,7 @@
 | Steam AppID | `5734740` |
 | 平台 | Windows 10 / 11 x64 |
 | 模组加载器 | RE-UE4SS **v4.0.0**（发布 ZIP 已内置） |
-| 模组版本 | TJ20Plus **v2.0.0** |
+| 模组版本 | TJ20Plus **v3.1.0** |
 | 作者 | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
 **不承诺兼容其他游戏构建。** 遇到未知版本时，原生辅助程序会拒绝打补丁；纯 Lua 的界面仍可打开。
@@ -81,7 +82,7 @@
 
 ### 3. 切换界面语言
 
-在面板中选「自动」「简体中文」或「English」。当前选项以珊瑚橙高亮，整块面板立即切换。手动选择会保存；选「自动」即可重新跟随游戏语言。自动模式只区分简体中文与英文：游戏语言为中文时用中文，其余语言回退英文，仍可手动选中文。
+在面板中选「自动」「简体中文」或「English」。当前选项以 iOS 风格强调色高亮，整块面板立即切换。手动选择会保存；选「自动」即可重新跟随游戏语言。自动模式只区分简体中文与英文：游戏语言为中文时用中文，其余语言回退英文，仍可手动选中文。
 
 ### 4. 修改快捷键
 
@@ -105,11 +106,15 @@
 limit=20
 language=auto
 hotkey=F3
+theme=auto
+glassopacity=72
 ```
 
 - `limit`：6–20 的整数。
 - `language`：`auto`（跟随游戏）、`zh`（手动简体中文）或 `en`（手动英文）。
 - `hotkey`：`F1`–`F12`、`A`–`Z`、`Zero`–`Nine`（主键盘数字行）或 `SpaceBar`；不支持的值回退到 `F3`。
+- `theme`：`auto`（跟随 Windows 浅色／深色系统设置）、`light` 或 `dark`。
+- `glassopacity`：玻璃面板不透明度，35–95 的整数（百分比）。
 
 可在关闭游戏后用记事本修改；平时直接使用面板即可。旧版 v1 的纯数字配置会自动迁移。
 
@@ -117,7 +122,7 @@ hotkey=F3
 
 ### 方式 A：一键安装（推荐）
 
-1. 从 [Releases](../../releases/latest) 下载 `TJ20Plus-v2.0.0.zip` 并解压。
+1. 从 [Releases](../../releases/latest) 下载 `TJ20Plus-v3.1.0.zip` 并解压。
 2. 完全退出游戏。
 3. 双击 `Install.bat`。
    - 自动查找 Steam 与该 Demo；
@@ -163,12 +168,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 | 项目 | 状态 | 证据 |
 |---|---|---|
 | 启动自动应用 20 并回读两处上限 | **通过** | 辅助日志 `applied ... limit=20`；两处补丁点回读均为 `0x14` |
-| F3 开关海军蓝/珊瑚橙中文面板 | **通过** | 上方为实机截图；开、关两种状态均实测 |
+| F3 开关重新设计的中文面板 | **通过** | 开、关两种状态均实测；上方截图记录的是旧版 v2 皮肤 |
 | 中文/英文渲染、自动与手动语言切换 | **通过** | 中英文面板截图；真实鼠标点击切换 `en`/`zh` 与日志一致 |
 | 真实鼠标点击「应用」/「恢复 20 人」 | **通过** | 用户实机点击，辅助日志记录应用了 20 |
 | 改键、旧键失效、重启保持 | **通过** | 真实操作 F3→F2→F3；受控 F3→F4 后重启仍为 F4；Esc 取消；最终恢复 F3 |
 | 后台异步应用、每次只调用一次辅助程序 | **通过** | 受控应用 12 仅一次辅助调用，随后恢复 20；修复重复回调后已复测 |
 | 移除测试后门并验证正式安装 | **通过** | 正式版无 `dev_command`/测试钩子；安装的 `main.lua` 与源码一致 |
+| Apple 玻璃 UI（v3.0.0）——圆角玻璃、浅色／深色／自动主题、语言与快捷键行 | **通过** | 在真实游戏中构建并操作；`TJ20Plus.log` 记录 `glass ready` 与 `settings rows ready`，无界面报错 |
+| 真实背景模糊＋玻璃透明度滑块（v3.1.0） | **通过** | 实机日志 `glass slider ready`；控件/绑定计数由 68 增至 76；拖动滑块后 `config.txt` 写入 `glassopacity=95`，游戏保持稳定 |
 | 两个 Steam 账号、6 人以上与中途加入端到端 | **本机未验证** | 本机只有一个 Steam 账号；同账号启动第二个游戏进程停在“正在连接 Steam…”。我们不会把未实际联机的部分说成已成功 |
 
 ### 中途加入的剩余风险说明
@@ -183,7 +190,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 |---|---|
 | 按 F3 没反应 | 安装后彻底退出并重启游戏；查看 `TJ20Plus.log` 是否有 `UI ready (hotkey=...)`。输入法或悬浮窗可能占用按键，可改 `config.txt` 或进面板改键。 |
 | 面板提示补丁失败 | 查看 `Scripts\bin\TJ20Helper.log`：可能游戏更新导致签名不符、辅助程序被隔离或进程无法访问。辅助程序会拒绝写未知版本，这是安全设计。 |
-| 点按钮没反应 | 确保游戏窗口在前台，鼠标先移入面板再点击；ModMenu 使用引擎的真实指针与 `UButton` 状态。 |
+| 点按钮没反应 | 确保游戏窗口在前台，鼠标先移入面板再点击；自绘界面使用引擎真实指针与 UMG `UButton` 命中检测。 |
 | 新建房间仍显示 6 人 | 先应用新上限，再**离开旧房间并重新创建**。旧 Steam 大厅不会原地更新容量。 |
 | 游戏更新后不能用 | 不要尝试强制写内存；验签保护就是为了避免坏档。需要按 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 重新定位地址并发布新版本。 |
 | 想完全恢复原版 | 运行 `Uninstall.bat` 并重启游戏；所有内存补丁随进程退出消失。 |
@@ -231,9 +238,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 │  ├─ config.txt                    默认 limit=20 / language=auto / hotkey=F3
 │  ├─ enabled.txt
 │  └─ Scripts/
-│     ├─ main.lua                   面板、双语、改键、配置与应用逻辑
+│     ├─ main.lua                   应用逻辑、双语、改键、配置与应用逻辑
 │     ├─ bin/TJ20Helper.exe         带验签的内存辅助程序
-│     └─ lib/ModMenu/               内置 MIT ModMenu v1.4.0（含本地主题/输入修改）
+│     ├─ lib/AppleUI.lua            自包含的 Apple 玻璃拟态 Design Tokens、控件与面板
+│     └─ lib/ModMenu/               内置 MIT ModMenu v1.4.0（提供引擎输入后端与辅助函数）
 ├─ helper_src/TJ20Helper.cs         原生辅助程序的 C# 源码
 ├─ redist/UE4SS_v4.0.0.zip          官方 UE4SS v4.0.0 发布包及许可证
 ├─ docs/
@@ -244,7 +252,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 │  └─ screenshots/                  真实中文与英文面板截图
 └─ tools/
    ├─ build.ps1                     从源码重建 TJ20Helper.exe
-   └─ package.ps1                   生成 dist/TJ20Plus-v2.0.0.zip 及 SHA-256
+   └─ package.ps1                   生成 dist/TJ20Plus-v3.1.0.zip 及 SHA-256
 ```
 
 ## 从源码构建与打包
@@ -257,7 +265,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1`：由 `helper_src\TJ20Helper.cs` 重建 `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe`。
-- `tools\package.ps1`：生成 `dist\TJ20Plus-v2.0.0.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
+- `tools\package.ps1`：生成 `dist\TJ20Plus-v3.1.0.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
 - Lua 文件由 UE4SS 直接解释，无需编译。
 
 ## 贡献、安全与许可

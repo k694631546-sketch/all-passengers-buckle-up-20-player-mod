@@ -1,9 +1,9 @@
-# Create dist/TJ20Plus-v2.0.0.zip from the release files.
+# Create dist/TJ20Plus-v3.1.0.zip from the release files.
 # Author: HunNingTuu | Licensed under the MIT License (see LICENSE).
 # ASCII-only for Windows PowerShell 5.1 safety.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$version = '2.0.0'
+$version = '3.1.0'
 $name = "TJ20Plus-v$version"
 $dist = Join-Path $root 'dist'
 $stage = Join-Path $dist $name
@@ -17,6 +17,7 @@ $required = @(
     'docs\ModMenu-LOCAL-CHANGES.md',
     'redist\UE4SS_v4.0.0.zip',
     'mod\TJ20Plus\Scripts\lib\ModMenu\LICENSE',
+    'mod\TJ20Plus\Scripts\lib\AppleUI.lua',
     'mod\TJ20Plus\Scripts\main.lua',
     'mod\TJ20Plus\Scripts\bin\TJ20Helper.exe',
     'mod\TJ20Plus\config.txt'

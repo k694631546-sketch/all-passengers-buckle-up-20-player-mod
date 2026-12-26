@@ -1,0 +1,1285 @@
+--[[
+  TJ20Plus · AppleUI
+  A small, dependency-light UIKit built on Unreal UMG for UE4SS Lua.
+
+  Design language: iOS context menus / Control Center glass.
+  Everything is token driven, so Light, Dark and intermediate animation
+  frames use the same component code.  No browser, WebView or HTML/CSS is
+  involved: this is a native UMG implementation for the game.
+]]
+
+local UEHelpers = require("UEHelpers.UEHelpers")
+local Umg = require("ModMenu.core.umg")
+local Input = require("ModMenu.core.input")
+local InputMode = require("ModMenu.core.inputmode")
+local Options = require("ModMenu.core.options")
+
+local M = {}
+local S = {
+    built = false,
+    open = false,
+    closing = false,
+    controls = {},
+    byId = {},
+    bindings = {},
+    texts = {},
+    z = 20,
+    buttonSerial = 0,
+    nameSerial = 0,
+    hudScale = 1.0,
+    fitScale = 1.0,
+    baseScale = 1.0,
+    glassOpacity = 0.72,
+    glassSlider = nil,
+}
+
+---------------------------------------------------------------------------
+-- Design tokens
+---------------------------------------------------------------------------
+
+local function rgb(hex, alpha)
+    hex = hex:gsub("#", "")
+    return {
+        R = tonumber(hex:sub(1, 2), 16) / 255,
+        G = tonumber(hex:sub(3, 4), 16) / 255,
+        B = tonumber(hex:sub(5, 6), 16) / 255,
+        A = alpha == nil and 1 or alpha,
+    }
+end
+
+local function rgba(r, g, b, a)
+    return { R = r / 255, G = g / 255, B = b / 255, A = a }
+end
+
+local WHITE = rgb("#FFFFFF")
+local BLACK = { R = 0, G = 0, B = 0, A = 1 }
+
+local THEMES = {
+    -- Pearl white / silver glass.
+    light = {
+        mode = "light",
+        glass = rgba(255, 255, 255, 0.72),
+        glassStroke = rgba(255, 255, 255, 0.68),
+        textPrimary = rgb("#1D1D1F"),
+        textSecondary = rgb("#86868B"),
+        textTertiary = rgba(134, 134, 139, 0.72),
+        divider = rgba(60, 60, 67, 0.15),
+        iconBg = rgba(120, 120, 128, 0.12),
+        iconHover = rgba(120, 120, 128, 0.20),
+        rowHover = rgba(120, 120, 128, 0.11),
+        rowFill = rgba(120, 120, 128, 0.0),
+        cardFill = rgba(255, 255, 255, 0.38),
+        fieldFill = rgba(255, 255, 255, 0.64),
+        fieldStroke = rgba(60, 60, 67, 0.16),
+        accent = rgb("#007AFF"),
+        accentHover = rgb("#0A84FF"),
+        accentPressed = rgb("#0066D6"),
+        accentText = rgb("#FFFFFF"),
+        accentSoft = rgba(0, 122, 255, 0.12),
+        buttonSecondary = rgba(120, 120, 128, 0.15),
+        buttonSecondaryHover = rgba(120, 120, 128, 0.24),
+        buttonSecondaryText = rgb("#1D1D1F"),
+        successDot = rgb("#34C759"),
+        successText = rgb("#248A3D"),
+        successTint = rgba(52, 199, 89, 0.14),
+        warningDot = rgb("#FF9F0A"),
+        warningText = rgb("#B25000"),
+        warningTint = rgba(255, 159, 10, 0.16),
+        dangerDot = rgb("#FF3B30"),
+        dangerText = rgb("#D70015"),
+        dangerTint = rgba(255, 59, 48, 0.13),
+        shadowStrength = 1.0,
+        blurStrength = 22,
+        inputBg = rgba(0, 0, 0, 0.0),
+    },
+    -- Deep space grey / smoked glass.  Tuned independently from Light.
+    dark = {
+        mode = "dark",
+        glass = rgba(35, 35, 38, 0.78),
+        glassStroke = rgba(255, 255, 255, 0.16),
+        textPrimary = rgb("#F5F5F7"),
+        textSecondary = rgb("#A1A1A6"),
+        textTertiary = rgba(161, 161, 166, 0.7),
+        divider = rgba(255, 255, 255, 0.12),
+        iconBg = rgba(255, 255, 255, 0.08),
+        iconHover = rgba(255, 255, 255, 0.16),
+        rowHover = rgba(255, 255, 255, 0.075),
+        rowFill = rgba(255, 255, 255, 0.0),
+        cardFill = rgba(255, 255, 255, 0.045),
+        fieldFill = rgba(255, 255, 255, 0.085),
+        fieldStroke = rgba(255, 255, 255, 0.18),
+        accent = rgb("#0A84FF"),
+        accentHover = rgb("#369EFF"),
+        accentPressed = rgb("#0070E0"),
+        accentText = rgb("#FFFFFF"),
+        accentSoft = rgba(10, 132, 255, 0.20),
+        buttonSecondary = rgba(255, 255, 255, 0.10),
+        buttonSecondaryHover = rgba(255, 255, 255, 0.18),
+        buttonSecondaryText = rgb("#F5F5F7"),
+        successDot = rgb("#30D158"),
+        successText = rgb("#5DE07C"),
+        successTint = rgba(48, 209, 88, 0.16),
+        warningDot = rgb("#FFD60A"),
+        warningText = rgb("#FFD60A"),
+        warningTint = rgba(255, 214, 10, 0.14),
+        dangerDot = rgb("#FF453A"),
+        dangerText = rgb("#FF6961"),
+        dangerTint = rgba(255, 69, 58, 0.18),
+        shadowStrength = 1.15,
+        blurStrength = 22,
+        inputBg = rgba(0, 0, 0, 0.0),
+    },
+}
+
+local function log(msg)
+    if S.log then
+        pcall(S.log, "[AppleUI] " .. tostring(msg))
+    end
+end
+
+local function clamp(x, lo, hi)
+    if x < lo then return lo end
+    if x > hi then return hi end
+    return x
+end
+
+local function easeOutCubic(t)
+    local inv = 1 - t
+    return 1 - inv * inv * inv
+end
+
+local function easeInCubic(t)
+    return t * t * t
+end
+
+local function deepCopy(v)
+    if type(v) ~= "table" then return v end
+    local out = {}
+    for k, x in pairs(v) do out[k] = deepCopy(x) end
+    return out
+end
+
+local function mix(a, b, t)
+    if type(a) == "number" and type(b) == "number" then
+        return a + (b - a) * t
+    end
+    if type(a) == "table" and type(b) == "table" then
+        local out = {}
+        for k, bv in pairs(b) do out[k] = mix(a[k], bv, t) end
+        return out
+    end
+    return b
+end
+
+local function withAlpha(c, a)
+    return { R = c.R, G = c.G, B = c.B, A = a }
+end
+
+local function brighter(c, f)
+    return { R = clamp(c.R * f, 0, 1), G = clamp(c.G * f, 0, 1), B = clamp(c.B * f, 0, 1), A = c.A }
+end
+
+local function colorValue(c)
+    if type(c) == "function" then return c(S.tokens) end
+    if type(c) == "string" then return S.tokens[c] end
+    return c
+end
+
+function M.DetectSystemTheme()
+    local ok, result = pcall(function()
+        local p = io.popen('reg query "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize" /v AppsUseLightTheme 2>nul')
+        if not p then return nil end
+        local out = p:read("*a") or ""
+        p:close()
+        local value = out:match("AppsUseLightTheme%s+REG_DWORD%s+0x([%da-fA-F]+)")
+        if value then
+            return tonumber(value, 16) == 1 and "light" or "dark"
+        end
+        return nil
+    end)
+    if ok and (result == "light" or result == "dark") then return result end
+    return "light"
+end
+
+---------------------------------------------------------------------------
+-- UMG primitives
+---------------------------------------------------------------------------
+
+local function nextName(prefix)
+    S.nameSerial = S.nameSerial + 1
+    return string.format("TJApple_%s_%d", prefix, S.nameSerial)
+end
+
+local function construct(cls, parent)
+    return Umg.Construct("/Script/UMG." .. cls, parent, nextName(cls))
+end
+
+local function nextZ()
+    S.z = S.z + 1
+    return S.z
+end
+
+local function canvasAdd(parent, child, x, y, w, h, z, autoSize, alignment)
+    local slot = parent:AddChildToCanvas(child)
+    if not slot then return nil end
+    slot:SetAnchors({ Minimum = { X = 0, Y = 0 }, Maximum = { X = 0, Y = 0 } })
+    slot:SetAlignment(alignment or { X = 0, Y = 0 })
+    slot:SetPosition({ X = x, Y = y })
+    if autoSize then
+        slot:SetAutoSize(true)
+    else
+        slot:SetAutoSize(false)
+        slot:SetSize({ X = w, Y = h })
+    end
+    if z then slot:SetZOrder(z) end
+    return slot
+end
+
+local function setRenderScale(widget, s)
+    pcall(function() widget:SetRenderScale({ X = s, Y = s }) end)
+end
+
+local function setCenterPivot(widget)
+    pcall(function() widget:SetRenderTransformPivot({ X = 0.5, Y = 0.5 }) end)
+end
+
+local function setImageColor(widget, c)
+    pcall(function() widget:SetColorAndOpacity(c) end)
+end
+
+local function setTextColor(widget, c)
+    pcall(function() widget:SetColorAndOpacity({ SpecifiedColor = c, ColorUseRule = 0 }) end)
+end
+
+local function setText(widget, text)
+    if not widget then return end
+    pcall(function() widget:SetText(FText(tostring(text or ""))) end)
+end
+
+-- Rounded UMG images, without replacing the engine-owned FSlateBrush.
+-- Replacing it with a plain Lua table is not ABI-safe in UE4SS, so we mutate
+-- the existing reflected brush struct (verified in build 27472029) in place.
+-- Every call is guarded; if a future game build changes the struct, addImage
+-- falls back to a flat image rather than breaking the menu.
+local function applyRoundedGeometry(img, radius, outlineColor)
+    local r = math.max(0, tonumber(radius) or 0)
+    pcall(function()
+        local b = img.Brush
+        b.DrawAs = 4 -- ESlateBrushDrawType::RoundedBox
+        b.ImageSize = { X = 32, Y = 32 }
+        local o = b.OutlineSettings
+        o.CornerRadii = { X = r, Y = r, Z = r, W = r }
+        o.RoundingType = 0 -- ERoundingType::FixedRadius (0=rounded rect, 1=pill/oval)
+        if outlineColor then
+            o.Width = 1
+            o.Color = { SpecifiedColor = outlineColor, ColorUseRule = 0 }
+            o.bUseBrushTransparency = true
+            b.TintColor = { SpecifiedColor = { R = 1, G = 1, B = 1, A = 0 }, ColorUseRule = 0 }
+        else
+            o.Width = 0
+            b.TintColor = { SpecifiedColor = { R = 1, G = 1, B = 1, A = 1 }, ColorUseRule = 0 }
+        end
+    end)
+end
+
+local function tintOutline(img, color)
+    pcall(function()
+        img.Brush.OutlineSettings.Color = { SpecifiedColor = color, ColorUseRule = 0 }
+        img.Brush.TintColor = { SpecifiedColor = { R = 1, G = 1, B = 1, A = 0 }, ColorUseRule = 0 }
+    end)
+end
+
+local function registerBinding(fn)
+    S.bindings[#S.bindings + 1] = fn
+end
+
+local function applyBindings(T)
+    if not T then return end
+    for i = 1, #S.bindings do
+        local ok, err = pcall(S.bindings[i], T)
+        if not ok then
+            if not S.bindingError then
+                S.bindingError = true
+                log("binding error: " .. tostring(err))
+            end
+        end
+    end
+end
+
+--- Add a flat rounded surface.
+--- color can be a token name, a function(T)->color, or a color table.
+local function addImage(parent, x, y, w, h, radius, color, zOrder)
+    local img = construct("Image", parent)
+    applyRoundedGeometry(img, radius, nil)
+    setImageColor(img, colorValue(color))
+    canvasAdd(parent, img, x, y, w, h, zOrder or nextZ())
+    pcall(function() img:SetVisibility(3) end) -- HitTestInvisible
+    registerBinding(function(T)
+        setImageColor(img, colorValue(color))
+    end)
+    return img
+end
+
+--- A transparent, rounded hairline that fills with the same colour as the
+--- glass tint only when the brush succeeds. Keeps a fallback so themes never
+--- crash on a game update.
+local function addOutline(parent, x, y, w, h, radius, color, zOrder)
+    local img = construct("Image", parent)
+    canvasAdd(parent, img, x, y, w, h, zOrder or nextZ())
+    pcall(function() img:SetVisibility(3) end)
+    applyRoundedGeometry(img, radius, colorValue(color))
+    registerBinding(function(T)
+        local c = colorValue(color)
+        if c then tintOutline(img, c) end
+    end)
+    return img
+end
+
+--- Fixed-size text block. Returns the UTextBlock.
+local function addText(parent, x, y, w, h, text, size, color, opts)
+    opts = opts or {}
+    local tb = construct("TextBlock", parent)
+    canvasAdd(parent, tb, x, y, w, h, nextZ())
+    Umg.StyleText(tb, size or 15, colorValue(color), opts.bold == true)
+    if opts.center then pcall(function() tb:SetJustification(1) end) end
+    if opts.right then pcall(function() tb:SetJustification(2) end) end
+    if opts.wrap then pcall(function() tb:SetAutoWrapText(true) end) end
+    setText(tb, text)
+    pcall(function() tb:SetVisibility(3) end)
+    registerBinding(function(T)
+        setTextColor(tb, colorValue(color))
+    end)
+    return tb
+end
+
+--- Auto-sized text centred at a point. Ideal for glyphs and button labels.
+local function addCenterText(parent, cx, cy, text, size, color, bold)
+    local tb = construct("TextBlock", parent)
+    canvasAdd(parent, tb, cx, cy, 0, 0, nextZ(), true, { X = 0.5, Y = 0.5 })
+    Umg.StyleText(tb, size or 15, colorValue(color), bold == true)
+    setText(tb, text)
+    pcall(function() tb:SetVisibility(3) end)
+    registerBinding(function(T)
+        setTextColor(tb, colorValue(color))
+    end)
+    return tb
+end
+
+--- Transparent full-row/capsule hit target. The visible widgets are painted
+--- separately, giving complete control over material and pressed animation.
+local function addHit(id, x, y, w, h, onClick, opts)
+    opts = opts or {}
+    local btn = construct("Button", S.panel)
+    pcall(function() btn:SetBackgroundColor({ R = 0, G = 0, B = 0, A = 0 }) end)
+    pcall(function() btn:SetClickMethod(1) end) -- precise on mouse up inside
+    pcall(function() btn:SetTouchMethod(1) end)
+    pcall(function() btn:SetRenderTransformPivot({ X = 0.5, Y = 0.5 }) end)
+    S.buttonSerial = S.buttonSerial + 1
+    canvasAdd(S.panel, btn, x, y, w, h, 900 + S.buttonSerial)
+    local ctrl = {
+        id = id,
+        widget = btn,
+        onClick = onClick,
+        enabled = opts.enabled,
+        hover = false,
+        down = false,
+        wasPressed = false,
+        pressAt = nil,
+        scaleWidgets = opts.scaleWidgets or {},
+        pressedScale = opts.pressedScale or 1,
+        released = true,
+        clickable = opts.clickable ~= false,
+    }
+    S.controls[#S.controls + 1] = ctrl
+    S.byId[id] = ctrl
+    return ctrl
+end
+
+local function refreshHover(ctrl)
+    applyBindings(S.tokens)
+end
+
+local function fireControl(ctrl)
+    if not ctrl or not ctrl.clickable then return end
+    if ctrl.enabled and not ctrl.enabled() then return end
+    Input.SuppressPressEdge(ctrl)
+    Input.IgnoreClicks(2)
+    ctrl.pressAt = os.clock()
+    local ok, err = pcall(ctrl.onClick or function() end)
+    if not ok then log("control '" .. tostring(ctrl.id) .. "' error: " .. tostring(err)) end
+    InputMode.Reclaim()
+    ExecuteInGameThreadWithDelay(180, function()
+        if M.IsOpen() then InputMode.Reclaim() end
+    end)
+end
+
+local function pollControls()
+    if not S.built then return end
+    S.pollSerial = (S.pollSerial or 0) + 1
+    -- Touch mode needs Input.BeginPoll, mouse mode does not.  Harmless either way.
+    if (S.pollSerial % 4) == 1 then pcall(Input.BeginPoll, S.controls) end
+    for i = 1, #S.controls do
+        local ctrl = S.controls[i]
+        local enabled = (not ctrl.enabled) or ctrl.enabled()
+        local hover = enabled and Input.WidgetHovered(ctrl.widget) or false
+        if hover ~= ctrl.hover then
+            ctrl.hover = hover
+            refreshHover(ctrl)
+        end
+        local down = enabled and Input.WidgetIsDown(ctrl.widget) or false
+        ctrl.down = down
+        if enabled and Input.WidgetPressedEdge(ctrl, ctrl.widget, "wasPressed") then
+            fireControl(ctrl)
+        end
+    end
+    if Input.ConsumeMouseClick() then
+        for i = #S.controls, 1, -1 do
+            local ctrl = S.controls[i]
+            if ctrl.clickable and Input.WidgetHovered(ctrl.widget) and ((not ctrl.enabled) or ctrl.enabled()) then
+                fireControl(ctrl)
+                break
+            end
+        end
+    end
+end
+
+local function updateButtonVisuals(now)
+    for i = 1, #S.controls do
+        local ctrl = S.controls[i]
+        local scale = 1
+        if ctrl.pressAt then
+            local t = (now - ctrl.pressAt) / 0.16
+            if ctrl.down then
+                scale = ctrl.pressedScale
+            elseif t < 1 then
+                scale = ctrl.pressedScale + (1 - ctrl.pressedScale) * easeOutCubic(clamp(t, 0, 1))
+            else
+                ctrl.pressAt = nil
+            end
+        elseif ctrl.down and ctrl.clickable then
+            scale = ctrl.pressedScale
+        end
+        if scale ~= ctrl.lastScale then
+            ctrl.lastScale = scale
+            for _, w in ipairs(ctrl.scaleWidgets) do setRenderScale(w, scale) end
+        end
+    end
+end
+
+local function refreshGlassSliderVisual()
+    local gs = S.glassSlider
+    if not gs or not gs.fill or not gs.thumb then return end
+    local frac = (gs.value - gs.min) / (gs.max - gs.min)
+    frac = clamp(frac, 0, 1)
+    local w = math.max(3, gs.sw * frac)
+    pcall(function() gs.fill.Slot:SetSize({ X = w, Y = 6 }) end)
+    pcall(function() gs.thumb.Slot:SetPosition({ X = gs.sx + gs.sw * frac - 13, Y = gs.trackY - 13 }) end)
+end
+
+local function pollGlassSlider(now)
+    local gs = S.glassSlider
+    if not gs or not gs.slider then return end
+    local v = gs.value
+    pcall(function() v = gs.slider:GetValue() end)
+    v = tonumber(v)
+    if v == nil then return end
+    v = clamp(v, gs.min, gs.max)
+    if math.abs(v - gs.value) > 0.0005 then
+        gs.value = v
+        S.glassOpacity = v
+        if S.glass then
+            local g = S.tokens.glass or { R = 1, G = 1, B = 1, A = 1 }
+            setImageColor(S.glass, { R = g.R or 1, G = g.G or 1, B = g.B or 1, A = v })
+        end
+        setText(S.texts.glassValue, (math.floor(v * 100 + 0.5)) .. "%")
+        refreshGlassSliderVisual()
+        now = now or os.clock()
+        if (gs.firedValue == nil or math.abs(v - gs.firedValue) >= 0.01)
+            and (now - (gs.lastFired or 0)) >= 0.15 then
+            gs.lastFired = now
+            gs.firedValue = v
+            if S.onGlassOpacityChanged then pcall(S.onGlassOpacityChanged, v) end
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Build the menu once
+---------------------------------------------------------------------------
+
+local W, H = 620, 832
+local PAD = 28
+local INNER = W - PAD * 2
+local BASE_R = 28
+
+local SAFE_PALETTE = {
+    success = { bg = "successTint", dot = "successDot", text = "successText" },
+    warning = { bg = "warningTint", dot = "warningDot", text = "warningText" },
+    danger = { bg = "dangerTint", dot = "dangerDot", text = "dangerText" },
+    accent = { bg = "accentSoft", dot = "accent", text = "accent" },
+}
+
+local function statusPalette(T)
+    local tone = (S.view and S.view.statusTone) or "accent"
+    local keys = SAFE_PALETTE[tone] or SAFE_PALETTE.accent
+    return { bg = T[keys.bg], dot = T[keys.dot], text = T[keys.text] }
+end
+
+local function rowHovered(id)
+    local c = S.byId[id]
+    return c and c.hover
+end
+
+local function enabledApply()
+    return not (S.view and S.view.applying)
+end
+
+local function build()
+    if S.built then return end
+    log("building UMG menu")
+    S.tokens = deepCopy(THEMES[S.targetTheme or "light"])
+    S.displayTheme = S.targetTheme or "light"
+    local gi = UEHelpers.GetGameInstance()
+    local root = construct("UserWidget", gi)
+    local tree = construct("WidgetTree", root)
+    local rootCanvas = construct("CanvasPanel", tree)
+    S.root = root
+    S.tree = tree
+    S.rootCanvas = rootCanvas
+    -- Attach the widget tree to the UserWidget; without this AddToViewport
+    -- renders an empty shell (the whole menu stays invisible).
+    root.WidgetTree = tree
+    tree.RootWidget = rootCanvas
+    log("root/tree ready")
+    S.panel = construct("CanvasPanel", rootCanvas)
+    rootCanvas:AddChildToCanvas(S.panel)
+    local ps = S.panel.Slot
+    ps:SetAnchors({ Minimum = { X = 0, Y = 0 }, Maximum = { X = 0, Y = 0 } })
+    ps:SetAlignment({ X = 0, Y = 0 })
+    ps:SetPosition({ X = 0, Y = 0 })
+    ps:SetAutoSize(false)
+    ps:SetSize({ X = W, Y = H })
+    ps:SetZOrder(10)
+    setCenterPivot(S.panel)
+    S.panel:SetRenderOpacity(0)
+    S.panel:SetRenderScale({ X = 0.96, Y = 0.96 })
+    log("menu canvas ready")
+
+    -- 1) Layered, low-opacity rounded shadows.  They are ordinary UMG images
+    --    so they work with every renderer; no custom shader is required.
+    local shadowSpec = {
+        { 4, 3, 0.032 },
+        { 9, 6, 0.028 },
+        { 15, 9, 0.024 },
+        { 22, 12, 0.019 },
+        { 31, 15, 0.014 },
+        { 42, 18, 0.010 },
+        { 56, 22, 0.006 },
+    }
+    for _, layer in ipairs(shadowSpec) do
+        local e, dy, a = layer[1], layer[2], layer[3]
+        log("shadow layer construct " .. tostring(e))
+        local img = construct("Image", S.panel)
+        log("shadow layer image made")
+        applyRoundedGeometry(img, BASE_R + e, nil)
+        log("shadow layer brush set")
+        canvasAdd(S.panel, img, -e, -e + dy, W + 2 * e, H + 2 * e, 2)
+        log("shadow layer slot set")
+        pcall(function() img:SetVisibility(3) end)
+        setImageColor(img, { R = 0, G = 0, B = 0, A = a })
+        registerBinding(function(T)
+            local strength = type(T.shadowStrength) == "number" and T.shadowStrength or 1
+            setImageColor(img, { R = 0.015, G = 0.02, B = 0.035, A = clamp(a * strength, 0, 0.45) })
+        end)
+        log("shadow layer done " .. tostring(e))
+    end
+    log("shadows ready")
+
+    -- 2) Real backdrop blur, tinted glass, and the inner rim light.
+    local blur = construct("BackgroundBlur", S.panel)
+    canvasAdd(S.panel, blur, 0, 0, W, H, 10)
+    pcall(function() blur:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = 0 }) end)
+    pcall(function() blur:SetCornerRadius({ X = BASE_R, Y = BASE_R, Z = BASE_R, W = BASE_R }) end)
+    pcall(function() blur:SetBlurStrength(S.tokens.blurStrength) end)
+    pcall(function() blur:SetApplyAlphaToBlur(false) end)
+    pcall(function() blur:SetVisibility(3) end)
+    S.blur = blur
+    log("blur ready")
+
+    S.glass = addImage(S.panel, 0, 0, W, H, BASE_R, function(T)
+        local g = T.glass or { R = 1, G = 1, B = 1, A = 1 }
+        return { R = g.R or 1, G = g.G or 1, B = g.B or 1, A = S.glassOpacity or 0.72 }
+    end, 11)
+    addOutline(S.panel, 0, 0, W, H, BASE_R, "glassStroke", 12)
+    log("glass ready")
+
+    -- Header ---------------------------------------------------------------
+    S.texts.title = addText(S.panel, PAD, 22, 480, 42, "", 30, "textPrimary", { bold = true })
+    S.texts.subtitle = addText(S.panel, PAD, 61, 480, 20, "", 15, "textSecondary", {})
+
+    local closeX, closeY, closeD = 554, 22, 38
+    local closeBg = addImage(S.panel, closeX, closeY, closeD, closeD, 19, function(T)
+        local c = S.byId.close
+        if c and c.down then return brighter(T.iconHover, 0.86) end
+        if c and c.hover then return T.iconHover end
+        return T.iconBg
+    end)
+    local closeGlyph = addCenterText(S.panel, closeX + closeD / 2, closeY + closeD / 2 - 1, "×", 25, "textPrimary", false)
+    addHit("close", closeX, closeY, closeD, closeD, function() M.Close() end, {
+        scaleWidgets = { closeBg, closeGlyph }, pressedScale = 0.94,
+    })
+    log("header ready")
+
+    -- Quick action strip ---------------------------------------------------
+    local quick = {
+        { id = "reduce", glyph = "−", textKey = "quickReduce", onClick = function() M.AdjustInput(-1) end },
+        { id = "increase", glyph = "+", textKey = "quickIncrease", onClick = function() M.AdjustInput(1) end },
+        { id = "reset", glyph = "↺", textKey = "quickReset", onClick = function() M.RequestReset() end },
+        { id = "language", glyph = "文", textKey = "quickLanguage", onClick = function() M.RequestCycleLanguage() end },
+    }
+    local QY, QD = 94, 44
+    local qx = { 32, 110, 188, 266 }
+    for i, q in ipairs(quick) do
+        local x = qx[i]
+        local bg = addImage(S.panel, x, QY, QD, QD, QD / 2, function(T)
+            local c = S.byId[q.id]
+            if c and c.down then return brighter(T.iconHover, 0.86) end
+            if c and c.hover then return T.iconHover end
+            return T.iconBg
+        end)
+        local glyph = addCenterText(S.panel, x + QD / 2, QY + QD / 2 - 1, q.glyph, q.id == "language" and 20 or 23, "textPrimary", true)
+        local cap = addText(S.panel, x - 12, QY + QD + 5, QD + 24, 18, "", 12, function(T)
+            local c = S.byId[q.id]
+            if c and (c.hover or c.down) then return T.textPrimary end
+            return T.textSecondary
+        end, { center = true })
+        S.texts["quick_" .. q.id] = cap
+        addHit(q.id, x, QY, QD, QD, q.onClick, {
+            scaleWidgets = { bg, glyph }, pressedScale = 0.93,
+        })
+    end
+
+    local div1 = addImage(S.panel, PAD, 174, INNER, 1, 0, "divider")
+    log("quick actions ready")
+    local function divider(y)
+        return addImage(S.panel, PAD, y, INNER, 1, 0, "divider")
+    end
+
+    -- Capacity -------------------------------------------------------------
+    S.texts.section1 = addText(S.panel, PAD, 188, INNER, 24, "", 17, "textSecondary", { bold = true })
+
+    local groupY, groupH = 220, 78
+    addImage(S.panel, PAD, groupY, INNER, groupH, 20, "cardFill")
+    addOutline(S.panel, PAD, groupY, INNER, groupH, 20, "fieldStroke")
+    addImage(S.panel, PAD + 12, groupY + 19, 40, 40, 20, "iconBg")
+    local groupGlyph = addCenterText(S.panel, PAD + 32, groupY + 39, "人", 17, "textPrimary", false)
+    if not groupGlyph then log("capacity glyph unavailable") end
+    S.texts.capacityTitle = addText(S.panel, PAD + 66, groupY + 12, 330, 24, "", 16, "textPrimary", { bold = true })
+    S.texts.capacitySub = addText(S.panel, PAD + 66, groupY + 39, 360, 22, "", 14, "textSecondary", {})
+
+    local FX, FY, FW, FH = W - PAD - 14 - 104, groupY + 19, 104, 40
+    S.fieldBg = addImage(S.panel, FX, FY, FW, FH, 13, function(T)
+        local edit = S.edit
+        local focused = false
+        if edit then pcall(function() focused = edit:HasKeyboardFocus() end) end
+        if focused then return brighter(T.fieldFill, 1.03) end
+        return T.fieldFill
+    end)
+    addOutline(S.panel, FX, FY, FW, FH, 13, "fieldStroke")
+
+    local edit = construct("EditableTextBox", S.panel)
+    S.edit = edit
+    pcall(function() edit:SetText(FText("20")) end)
+    pcall(function() edit:SetJustification(1) end)
+    Umg.StyleEditableTextBox(edit, 19)
+    pcall(function() edit:SetForegroundColor(S.tokens.textPrimary) end)
+    -- A slim, centred numeric field: all chrome is painted by our images.
+    pcall(function()
+        local st = edit.WidgetStyle
+        if st and st.TextStyle and st.TextStyle.Font then
+            st.TextStyle.Font.Size = 19
+            edit.WidgetStyle = st
+        end
+    end)
+    canvasAdd(S.panel, edit, FX + 6, FY + 6, FW - 12, FH - 12, nextZ())
+    registerBinding(function(T)
+        pcall(function() edit:SetForegroundColor(T.textPrimary) end)
+    end)
+    log("capacity field ready")
+
+    -- Primary / secondary actions -----------------------------------------
+    local AX, AY, AW, AH = PAD, 312, 186, 46
+    S.applyBg = addImage(S.panel, AX, AY, AW, AH, 15, function(T)
+        local c = S.byId.apply
+        if not enabledApply() then return withAlpha(T.accent, 0.48) end
+        if c and c.down then return T.accentPressed end
+        if c and c.hover then return T.accentHover end
+        return T.accent
+    end)
+    local applyLabel = addCenterText(S.panel, AX + AW / 2, AY + AH / 2, "", 15, "accentText", true)
+    S.texts.applyLabel = applyLabel
+    addHit("apply", AX, AY, AW, AH, function() M.RequestApply() end, {
+        enabled = enabledApply,
+        scaleWidgets = { S.applyBg, applyLabel }, pressedScale = 0.965,
+    })
+
+    local RX, RY, RW, RH = AX + AW + 10, AY, 156, AH
+    S.resetBg = addImage(S.panel, RX, RY, RW, RH, 15, function(T)
+        local c = S.byId.reset
+        if c and c.down then return T.buttonSecondaryHover end
+        if c and c.hover then return T.buttonSecondaryHover end
+        return T.buttonSecondary
+    end)
+    local resetLabel = addCenterText(S.panel, RX + RW / 2, RY + RH / 2, "", 15, "buttonSecondaryText", true)
+    S.texts.resetLabel = resetLabel
+    addHit("reset", RX, RY, RW, RH, function() M.RequestReset() end, {
+        scaleWidgets = { S.resetBg, resetLabel }, pressedScale = 0.965,
+    })
+    log("primary actions ready")
+
+    -- Status capsule -------------------------------------------------------
+    local SY, SH = 370, 40
+    addImage(S.panel, PAD, SY, INNER, SH, SH / 2, function(T) return statusPalette(T).bg end)
+    addImage(S.panel, PAD + 17, SY + 16, 8, 8, 4, function(T) return statusPalette(T).dot end)
+    S.texts.status = addText(S.panel, PAD + 36, SY + 9, INNER - 52, 22, "", 14, function(T) return statusPalette(T).text end, {})
+    S.texts.capacityHint = addText(S.panel, PAD + 2, 424, INNER - 4, 22, "", 13, "textSecondary", { wrap = true })
+
+    divider(452)
+
+    -- Settings list --------------------------------------------------------
+    S.texts.section2 = addText(S.panel, PAD, 464, INNER, 24, "", 17, "textSecondary", { bold = true })
+
+    local rowY = { theme = 494, language = 560, hotkey = 626 }
+    local function buildRow(id, y, glyph, iconSize, onClick)
+        local isCapture = id == "hotkey"
+        local bg = addImage(S.panel, PAD, y, INNER, 60, 18, function(T)
+            local c = S.byId[id]
+            if isCapture and S.view and S.view.capturing then
+                if c and c.hover then return T.accentSoft end
+                return withAlpha(T.accent, 0.16)
+            end
+            if c and (c.hover or c.down) then return T.rowHover end
+            return T.rowFill
+        end)
+        local iconBg = addImage(S.panel, PAD + 12, y + 11, 38, 38, 19, function(T)
+            local c = S.byId[id]
+            if isCapture and S.view and S.view.capturing then return T.accentSoft end
+            if c and (c.hover or c.down) then return T.iconHover end
+            return T.iconBg
+        end)
+        local icon = addCenterText(S.panel, PAD + 31, y + 30, glyph, iconSize or 18, function(T)
+            if isCapture and S.view and S.view.capturing then return T.accent end
+            return T.textPrimary
+        end, isCapture and false or false)
+        local title = addText(S.panel, PAD + 62, y + 18, 310, 24, "", 16, "textPrimary", {})
+        local value = addText(S.panel, W - PAD - 210, y + 19, 176, 24, "", 15, function(T)
+            local c = S.byId[id]
+            if isCapture and S.view and S.view.capturing then return T.accent end
+            if c and c.hover then return T.textPrimary end
+            return T.textSecondary
+        end, { right = true })
+        local chevron = addCenterText(S.panel, W - PAD - 17, y + 30, "›", 24, function(T)
+            local c = S.byId[id]
+            if c and c.hover then return T.textPrimary end
+            return T.textTertiary
+        end, false)
+        addHit(id, PAD, y, INNER, 60, onClick, {})
+        return { bg = bg, iconBg = iconBg, icon = icon, title = title, value = value, chevron = chevron }
+    end
+
+    local rTheme = buildRow("theme", rowY.theme, "◐", 20, function() M.RequestCycleTheme() end)
+    local rLang = buildRow("language", rowY.language, "文", 17, function() M.RequestCycleLanguage() end)
+    local rKey = buildRow("hotkey", rowY.hotkey, "键", 15, function() M.RequestHotkey() end)
+    S.texts.themeTitle = rTheme.title
+    S.texts.themeValue = rTheme.value
+    S.texts.languageTitle = rLang.title
+    S.texts.languageValue = rLang.value
+    S.texts.hotkeyTitle = rKey.title
+    S.texts.hotkeyValue = rKey.value
+
+    -- Glass opacity slider ------------------------------------------------
+    do
+        local gy = 692
+        addImage(S.panel, PAD, gy, INNER, 60, 18, "rowFill")
+        addImage(S.panel, PAD + 12, gy + 11, 38, 38, 19, "iconBg")
+        addCenterText(S.panel, PAD + 31, gy + 30, "雾", 16, "textPrimary", false)
+        S.texts.glassTitle = addText(S.panel, PAD + 62, gy + 18, 140, 24, "", 16, "textPrimary", {})
+        local sx, sw = PAD + 206, INNER - 206 - 62
+        local trackY = gy + 28
+        addImage(S.panel, sx, trackY - 3, sw, 6, 3, "divider")
+        local fill = addImage(S.panel, sx, trackY - 3, 3, 6, 3, "accent")
+        local thumb = addImage(S.panel, sx, trackY - 13, 26, 26, 13, "accent")
+        local slider = nil
+        local sok = pcall(function() slider = construct("Slider", S.panel) end)
+        if sok and slider then
+            canvasAdd(S.panel, slider, sx, gy + 13, sw, 30, nextZ())
+            pcall(function() slider:SetMinValue(0.35) end)
+            pcall(function() slider:SetMaxValue(0.95) end)
+            pcall(function() slider:SetStepSize(0.01) end)
+            pcall(function() slider:SetValue(S.glassOpacity or 0.72) end)
+            pcall(function() slider:SetLocked(false) end)
+            pcall(function() slider:SetIndentHandle(true) end)
+            pcall(function() slider:SetSliderBarColor({ R = 0, G = 0, B = 0, A = 0 }) end)
+            pcall(function() slider:SetSliderHandleColor({ R = 0, G = 0, B = 0, A = 0 }) end)
+        end
+        S.texts.glassValue = addText(S.panel, W - PAD - 56, gy + 19, 42, 24, "", 14, "textSecondary", { right = true })
+        S.glassSlider = {
+            slider = slider, fill = fill, thumb = thumb,
+            sx = sx, sw = sw, trackY = trackY,
+            min = 0.35, max = 0.95, value = S.glassOpacity or 0.72,
+            firedValue = nil, lastFired = 0,
+        }
+        setText(S.texts.glassValue, (math.floor((S.glassOpacity or 0.72) * 100 + 0.5)) .. "%")
+        refreshGlassSliderVisual()
+        log("glass slider ready")
+    end
+
+    log("settings rows ready")
+
+    S.texts.hotkeyHint = addText(S.panel, PAD + 2, 758, INNER - 4, 24, "", 13, "textSecondary", { wrap = true })
+    divider(790)
+    S.texts.footer = addText(S.panel, PAD + 2, 796, INNER - 150, 16, "", 12, "textTertiary", {})
+    S.texts.version = addText(S.panel, W - PAD - 175, 796, 173, 16, "TJ20Plus · v3.1.0", 12, "textTertiary", { right = true })
+
+    root:AddToViewport(1005)
+    root:SetVisibility(1) -- collapsed until the first open
+    log("root added to viewport")
+    S.built = true
+    S.lastTarget = nil
+    S.updatePlacement()
+    applyBindings(S.tokens)
+    log(string.format("built: %d controls, %d bindings, viewport %dx%d", #S.controls, #S.bindings,
+        math.floor(tonumber(S.vw) or 0), math.floor(tonumber(S.vh) or 0)))
+end
+
+---------------------------------------------------------------------------
+-- Runtime helpers exposed to the controller
+---------------------------------------------------------------------------
+
+local function getViewport()
+    local vw, vh = 1568, 1047
+    local ok, res = pcall(function()
+        local pc = UEHelpers.GetPlayerController()
+        return pc:GetViewportSize()
+    end)
+    if ok and res and type(res.X) == "number" and type(res.Y) == "number" and res.X > 0 and res.Y > 0 then
+        vw, vh = res.X, res.Y
+    end
+    return vw, vh
+end
+
+--- Read the game's own text-size setting so the panel scales with it.
+--- TJSettings.ini lives under %LOCALAPPDATA%\TrashJet\Saved\Config\TJSettings.ini
+--- and exposes a plain `HudScale` float (default 1.0).
+local function readHudScale()
+    local ok, scale = pcall(function()
+        local base = os.getenv("LOCALAPPDATA")
+        if not base or base == "" then return 1.0 end
+        local path = base .. "\\TrashJet\\Saved\\Config\\TJSettings.ini"
+        local f = io.open(path, "rb")
+        if not f then return 1.0 end
+        local txt = f:read("*a")
+        f:close()
+        local n = tonumber(txt:match("HudScale%s*=%s*([%d%.]+)"))
+        if not n or n <= 0 then return 1.0 end
+        if n > 4 then n = 4 end
+        return n
+    end)
+    if not ok then return 1.0 end
+    return scale
+end
+
+function S.updatePlacement()
+    if not S.built then return end
+    local vw, vh = getViewport()
+    S.vw, S.vh = vw, vh
+    local margin = vw >= 1400 and 44 or math.max(12, vw * 0.025)
+    local fit = math.min(1, (vh - 20) / H, (vw - margin * 2) / W)
+    if fit < 0.2 then fit = 0.2 end
+    local hud = S.hudScale or readHudScale()
+    S.hudScale = hud
+    S.fitScale = fit
+    S.baseScale = fit * hud
+    local cx = vw - margin - (W * S.baseScale) / 2
+    local cy = vh / 2
+    local slot = S.panel.Slot
+    if slot then
+        slot:SetPosition({ X = cx - W / 2, Y = cy - H / 2 })
+        slot:SetSize({ X = W, Y = H })
+    end
+    log(string.format("viewport %dx%d, fit %.3f hud %.3f scale %.3f, center (%.1f,%.1f)", vw, vh, fit, hud, S.baseScale, cx, cy))
+end
+
+function M.SetInputValue(n)
+    if not S.built or not S.edit then return end
+    local text = tostring(n)
+    setText(S.edit, text)
+    S.lastTarget = tonumber(n)
+end
+
+function M.GetInputValue()
+    if not S.built or not S.edit then return "" end
+    local ok, text = pcall(Options.GetWidgetPlainText, S.edit)
+    if not ok then return "" end
+    return text
+end
+
+function M.AdjustInput(delta)
+    local raw = M.GetInputValue()
+    local n = tonumber(raw and raw:match("-?%d+") or "")
+    if not n then n = (S.view and S.view.target) or 20 end
+    n = clamp(math.floor(n + 0.5) + delta, 6, 20)
+    M.SetInputValue(n)
+    if S.view then S.view.target = n end
+    -- Do not apply automatically: the user can keep adjusting and then press Apply.
+    -- Update the status capsule to feel responsive without touching the helper.
+    if S.onInputChanged then S.onInputChanged(n) end
+end
+
+function M.RequestApply()
+    if S.onApply then S.onApply(M.GetInputValue()) end
+end
+
+function M.RequestReset()
+    if S.onReset then S.onReset() end
+end
+
+function M.RequestCycleLanguage()
+    if S.onCycleLanguage then S.onCycleLanguage() end
+end
+
+function M.RequestCycleTheme()
+    if S.onCycleTheme then S.onCycleTheme() end
+end
+
+function M.RequestHotkey()
+    if S.onHotkeyButton then S.onHotkeyButton() end
+end
+
+function M.IsOpen()
+    return S.open or S.closing
+end
+
+function M.IsCapturing()
+    return Input.IsCapturingKey()
+end
+
+function M.SetKey(name)
+    if not Input.IsSupportedHotkey(name) then return false end
+    Input.SetToggleKeyName(name)
+    return true
+end
+
+function M.IsSupportedHotkey(name) return Input.IsSupportedHotkey(name) end
+function M.BeginKeyCapture() return Input.BeginKeyCapture() end
+function M.EndKeyCapture() return Input.EndKeyCapture() end
+function M.PollCapturedKey() return Input.PollCapturedKey() end
+function M.GetKeyName() return Input.GetToggleKeyName() end
+
+local function fmtNum(x)
+    if type(x) == "number" then return string.format("%.3f", x) end
+    return tostring(x)
+end
+
+local function dumpWidget(name, w)
+    local parts = {}
+    parts[#parts + 1] = "valid=" .. tostring(w ~= nil and w ~= false)
+    if w then
+        pcall(function() parts[#parts + 1] = "vis=" .. tostring(w:GetVisibility()) end)
+        pcall(function() parts[#parts + 1] = "isVis=" .. tostring(w:IsVisible()) end)
+        pcall(function() parts[#parts + 1] = "opacity=" .. fmtNum(w:GetRenderOpacity()) end)
+        pcall(function()
+            local rt = w:GetRenderTransform()
+            parts[#parts + 1] = "scale=" .. fmtNum(rt.Scale.X) .. "," .. fmtNum(rt.Scale.Y)
+        end)
+        pcall(function()
+            local slot = w.Slot
+            if slot then
+                local p = slot:GetPosition()
+                local s = slot:GetSize()
+                parts[#parts + 1] = "pos=" .. fmtNum(p.X) .. "," .. fmtNum(p.Y) .. " size=" .. fmtNum(s.X) .. "x" .. fmtNum(s.Y)
+            end
+        end)
+    end
+    return name .. "{" .. table.concat(parts, " ") .. "}"
+end
+
+function M.DumpState()
+    log(dumpWidget("root", S.root))
+    log(dumpWidget("panel", S.panel))
+    if S.texts and S.texts.title then
+        local txt = "?"
+        pcall(function() txt = tostring(S.texts.title:GetText()) end)
+        local color = "?"
+        pcall(function()
+            local c = S.texts.title:GetColorAndOpacity()
+            if c and c.SpecifiedColor then
+                color = string.format("rgb(%.2f,%.2f,%.2f,%.2f)", c.SpecifiedColor.R or 0, c.SpecifiedColor.G or 0, c.SpecifiedColor.B or 0, c.SpecifiedColor.A or 0)
+            end
+        end)
+        log("title{" .. dumpWidget("", S.texts.title):gsub("^{", ""):gsub("}$", "") .. " text='" .. tostring(txt) .. "' color=" .. color .. "}")
+    end
+    log(dumpWidget("glass", S.glass))
+end
+
+function M.Open()
+    if S.open then return end
+    S.closing = false
+    S.open = true
+    S.built = S.built or false
+    if not S.built then build() end
+    S.updatePlacement()
+    S.animStart = os.clock()
+    S.openFromAlpha = 0.8
+    -- The game tears down its own menu layer during screen transitions. A
+    -- UUserWidget that was attached in the main menu can be removed from the
+    -- viewport when a flight starts; re-attach on every open before showing.
+    local inViewport = nil
+    pcall(function() inViewport = S.root:IsInViewport() end)
+    log("open inViewport=" .. tostring(inViewport))
+    if inViewport ~= true then
+        pcall(function() S.root:RemoveFromViewport() end)
+        local ok, err = pcall(function() S.root:AddToViewport(1005) end)
+        if not ok then log("re-attach failed: " .. tostring(err)) end
+    end
+    S.root:SetVisibility(0)
+    -- Show immediately (never rely solely on the 16 ms tick for visibility),
+    -- then let the tick ease the small-scale/slide/fade in.
+    S.alpha = 0.8
+    pcall(function()
+        S.panel:SetRenderOpacity(0.8)
+        local sc = (S.baseScale or 1) * 0.96
+        S.panel:SetRenderScale({ X = sc, Y = sc })
+        S.panel:SetRenderTranslation({ X = 0, Y = 14 })
+    end)
+    InputMode.SetActive(true)
+    InputMode.Reclaim()
+    if S.onOpen then pcall(S.onOpen) end
+    if not S.dumped then
+        S.dumped = true
+        M.DumpState()
+    end
+    log("opened")
+end
+
+function M.Close()
+    if not S.open then return end
+    S.open = false
+    S.closing = true
+    S.closeStart = os.clock()
+    S.closeFromAlpha = S.alpha or 1
+    pcall(Input.ClearClickState)
+    if S.onClose then pcall(S.onClose) end
+    log("closing")
+end
+
+function M.Toggle()
+    if M.IsOpen() then M.Close() else M.Open() end
+end
+
+--- view: {
+---   lang, themeMode, systemTheme, target, applying, capturing,
+---   statusText, statusTone, liveText, hotkeyKey, hotkeyHint, versionText
+--- } plus localized strings by key.
+function M.Refresh(view)
+    if not view then return end
+    S.view = view
+    if view.glassOpacity ~= nil then
+        local g = tonumber(view.glassOpacity)
+        if g == nil then g = 0.72 end
+        g = clamp(g, 0.35, 0.95)
+        if math.abs(g - (S.glassOpacity or 0.72)) > 0.0005 then
+            S.glassOpacity = g
+            if S.glassSlider then
+                pcall(function() S.glassSlider.slider:SetValue(g) end)
+                S.glassSlider.value = g
+                S.glassSlider.firedValue = g
+                refreshGlassSliderVisual()
+            end
+        end
+    end
+    if S.applyCallbacksSet then
+        S.applyCallbacksSet = false
+    end
+    if not S.built then
+        local target = view.themeMode == "auto" and (view.systemTheme or "light") or view.themeMode
+        if THEMES[target] then S.targetTheme = target end
+    end
+    if S.built then
+        -- Theme mode -> effective theme.  Auto follows the detected OS theme.
+        local target = view.themeMode == "auto" and (view.systemTheme or "light") or view.themeMode
+        if not THEMES[target] then target = "light" end
+        if target ~= S.targetTheme then
+            S.themeFrom = S.tokens
+            S.themeTo = THEMES[target]
+            S.themeStarted = os.clock()
+            S.themeAnimating = true
+            S.targetTheme = target
+        end
+        -- Sync the actual editable text only when the controller's applied
+        -- target changed.  Never overwrite what the player is typing.
+        if view.target ~= nil and S.lastTarget ~= view.target then
+            M.SetInputValue(view.target)
+            S.lastTarget = view.target
+        end
+        S.texts.title:SetText(FText(view.title or "TJ20Plus"))
+        setText(S.texts.subtitle, view.subtitle)
+        setText(S.texts.quick_reduce, view.quickReduce)
+        setText(S.texts.quick_increase, view.quickIncrease)
+        setText(S.texts.quick_reset, view.quickReset)
+        setText(S.texts.quick_language, view.quickLanguage)
+        setText(S.texts.section1, view.capacityHeading)
+        setText(S.texts.capacityTitle, view.limitLabel)
+        setText(S.texts.capacitySub, view.liveText)
+        setText(S.texts.applyLabel, view.applyLabel)
+        setText(S.texts.resetLabel, view.resetLabel)
+        setText(S.texts.status, view.statusText)
+        setText(S.texts.capacityHint, view.capacityHint)
+        setText(S.texts.section2, view.settingsHeading)
+        setText(S.texts.themeTitle, view.themeLabel)
+        setText(S.texts.themeValue, view.themeValue)
+        setText(S.texts.languageTitle, view.languageLabel)
+        setText(S.texts.languageValue, view.languageValue)
+        setText(S.texts.hotkeyTitle, view.hotkeyLabel)
+        setText(S.texts.hotkeyValue, view.hotkeyValue)
+        setText(S.texts.glassTitle, view.glassLabel)
+        setText(S.texts.glassValue, view.glassValue)
+        setText(S.texts.hotkeyHint, view.hotkeyHint)
+        setText(S.texts.footer, view.footer)
+        if view.versionText then setText(S.texts.version, view.versionText) end
+        applyBindings(S.tokens)
+    end
+end
+
+--- Install input and schedule the animation/poll loop.
+--- callbacks: onOpen, onClose, onApply(text), onReset, onCycleLanguage,
+---            onCycleTheme, onHotkeyButton, onInputChanged(n), log
+function M.Init(opts)
+    opts = opts or {}
+    S.log = opts.log
+    S.onOpen = opts.onOpen
+    S.onClose = opts.onClose
+    S.onApply = opts.onApply
+    S.onReset = opts.onReset
+    S.onCycleLanguage = opts.onCycleLanguage
+    S.onCycleTheme = opts.onCycleTheme
+    S.onHotkeyButton = opts.onHotkeyButton
+    S.onGlassOpacityChanged = opts.onGlassOpacityChanged
+    S.onInputChanged = opts.onInputChanged
+    S.hotkey = opts.hotkey or "F3"
+    pcall(InputMode.Bind, {
+        getMenuRoot = function() return S.root end,
+        getIgnoreLook = function() return false end,
+        isMenuOpen = function() return S.open end,
+        getCursorMode = function() return "engine" end,
+    })
+    local ok, err = pcall(Input.Install, {
+        backend = "engine",
+        keyName = S.hotkey,
+        consoleCommand = "tj20plus",
+        onToggle = function() M.Toggle() end,
+        onOpen = function() M.Open() end,
+        onClose = function() M.Close() end,
+        isMenuOpen = function() return S.open or S.closing end,
+    })
+    if not ok then log("Input.Install failed: " .. tostring(err)) end
+    -- Build immediately so the first F3 press has no construction hitch.
+    S.targetTheme = THEMES.dark and "light" or "light"
+    if not S.built then build() end
+    S.root:SetVisibility(1)
+
+    -- 16 ms in-game tick: animation, theme interpolation, pressed feedback.
+    LoopInGameThreadWithDelay(16, function()
+        local ok, err = pcall(function()
+            local now = os.clock()
+            if not S.tickAliveLogged then
+                S.tickAliveLogged = true
+                log("tick alive")
+            end
+            -- Follow the game's text-size setting and window size while the
+            -- panel is open, so the glass UI rescales live with both.
+            if S.open then
+                -- If the game swaps its menu layer while the panel is open
+                -- (e.g. menu -> in-flight airport), put our widget back.
+                local vpCheck = S.lastVpCheck or 0
+                if now - vpCheck >= 0.5 then
+                    S.lastVpCheck = now
+                    local inVp = nil
+                    pcall(function() inVp = S.root:IsInViewport() end)
+                    if inVp == false then
+                        local okAttach, errAttach = pcall(function() S.root:AddToViewport(1005) end)
+                        log("tick re-attach " .. tostring(okAttach) .. " " .. tostring(errAttach))
+                    end
+                end
+                local check = S.lastHudCheck or 0
+                if now - check >= 0.5 then
+                    S.lastHudCheck = now
+                    local hud = readHudScale()
+                    local vw, vh = getViewport()
+                    if hud ~= S.hudScale or vw ~= S.vw or vh ~= S.vh then
+                        S.hudScale = hud
+                        S.updatePlacement()
+                    end
+                end
+            end
+            if S.themeAnimating and S.themeTo then
+                local t = clamp((now - S.themeStarted) / 0.24, 0, 1)
+                local e = easeOutCubic(t)
+                S.tokens = mix(S.themeFrom, S.themeTo, e)
+                applyBindings(S.tokens)
+                if S.built and S.blur then
+                    pcall(function() S.blur:SetBlurStrength(S.tokens.blurStrength) end)
+                end
+                if t >= 1 then
+                    S.tokens = deepCopy(S.themeTo)
+                    S.themeAnimating = false
+                    applyBindings(S.tokens)
+                end
+            end
+            if S.open and not S.closing then
+                local t = clamp((now - S.animStart) / 0.22, 0, 1)
+                local e = easeOutCubic(t)
+                local sc = (S.baseScale or 1) * (0.96 + 0.04 * e)
+                S.alpha = 0.8 + 0.2 * e
+                S.panel:SetRenderOpacity(S.alpha)
+                S.panel:SetRenderScale({ X = sc, Y = sc })
+                S.panel:SetRenderTranslation({ X = 0, Y = 14 * (1 - e) })
+                pollControls()
+                pollGlassSlider(now)
+            elseif S.closing then
+                local t = clamp((now - S.closeStart) / 0.16, 0, 1)
+                local e = easeInCubic(t)
+                local sc = (S.baseScale or 1) * (1 - 0.035 * e)
+                local alpha = (S.closeFromAlpha or 1) * (1 - e)
+                S.alpha = alpha
+                S.panel:SetRenderOpacity(alpha)
+                S.panel:SetRenderScale({ X = sc, Y = sc })
+                S.panel:SetRenderTranslation({ X = 0, Y = 6 * e })
+                if t >= 1 then
+                    S.closing = false
+                    S.open = false
+                    S.alpha = 0
+                    S.root:SetVisibility(1)
+                    S.panel:SetRenderOpacity(0)
+                    for i = 1, #S.controls do
+                        S.controls[i].hover = false
+                        S.controls[i].down = false
+                    end
+                    applyBindings(S.tokens)
+                    InputMode.SetActive(false, 0)
+                    log("closed")
+                end
+            end
+            updateButtonVisuals(now)
+        end)
+        if not ok then log("tick error: " .. tostring(err)) end
+    end)
+    log("init done, hotkey=" .. tostring(S.hotkey))
+end
+
+-- Return a copy for diagnostics/tests.
+function M.Themes()
+    return deepCopy(THEMES)
+end
+
+return M

@@ -1,5 +1,5 @@
 --[[
-  多人模组 / Multiplayer Mod — TJ20Plus v2.0.0
+  多人模组 / Multiplayer Mod — TJ20Plus v3.1.0
   Author: HunNingTuu (https://github.com/k694631546-sketch)
   Source: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod
   All Passengers Buckle Up Demo (Steam build 1.0.0-27472029)
@@ -7,9 +7,10 @@
   Feature summary
     * Raise the room limit to 20 (or anything from 6 to 20).
     * Keep the limit saved at startup and while a room exists.
-    * Open a game-styled in-game panel with a rebindable hotkey (F3 by default).
+    * Open a glass, Apple-inspired in-game panel with a rebindable hotkey (F3 by default).
     * Follow the game's language automatically, or choose Chinese/English manually.
     * Record the next key press directly in the panel to change the hotkey.
+    * Follow the Windows app theme, or switch between the Light and Dark glass themes.
 
   The bundled helper only changes two immediate constants in this game build's
   in-memory session-limit code after verifying both signatures. It never writes
@@ -28,10 +29,11 @@ local ownLogPath = modRoot .. "TJ20Plus.log"
 -- Put the vendored ModMenu package first in the lookup path.
 package.path = scriptDir .. "lib\\?.lua;" .. scriptDir .. "lib\\?\\init.lua;" .. package.path
 
-local MOD_VERSION = "2.0.0"
+local MOD_VERSION = "3.1.0"
 local MIN_LIMIT, MAX_LIMIT, DEFAULT_LIMIT = 6, 20, 20
 local DEFAULT_HOTKEY = "F3"
 local VALID_LANGUAGE_MODES = { auto = true, zh = true, en = true }
+local VALID_THEME_MODES = { auto = true, light = true, dark = true }
 
 local function log(msg)
     local line = os.date("%Y-%m-%d %H:%M:%S") .. " " .. tostring(msg) .. "\r\n"
@@ -61,6 +63,8 @@ local function readStoredConfig()
         limit = DEFAULT_LIMIT,
         language = "auto",
         hotkey = DEFAULT_HOTKEY,
+        theme = "auto",
+        glassopacity = 72,
     }
     local f = io.open(configPath, "r")
     if not f then return result end
@@ -83,6 +87,17 @@ local function readStoredConfig()
             elseif lk == "hotkey" then
                 local candidate = trim(value)
                 if candidate ~= "" then result.hotkey = candidate end
+            elseif lk == "theme" then
+                local mode = string.lower(trim(value))
+                if VALID_THEME_MODES[mode] then result.theme = mode end
+            elseif lk == "glassopacity" then
+                local pct = tonumber(trim(value))
+                if pct then
+                    pct = math.floor(pct + 0.5)
+                    if pct < 35 then pct = 35 end
+                    if pct > 95 then pct = 95 end
+                    result.glassopacity = pct
+                end
             end
         end
     end
@@ -91,15 +106,14 @@ end
 
 local stored = readStoredConfig()
 
--- ModMenu must be required after package.path is set. If it is missing the
--- capacity features still run; only the in-game panel is unavailable.
-local ModMenu, modmenuErr
+-- AppleUI reuses ModMenu's input backend but paints its own glass interface.
+local AppleUI, uiErr
 do
-    local ok, mod = pcall(require, "ModMenu.ModMenu")
-    if ok then ModMenu = mod else modmenuErr = tostring(mod) end
+    local ok, mod = pcall(require, "AppleUI")
+    if ok then AppleUI = mod else uiErr = tostring(mod) end
 end
 
-if not (ModMenu and ModMenu.IsSupportedHotkey and ModMenu.IsSupportedHotkey(stored.hotkey)) then
+if not (AppleUI and AppleUI.IsSupportedHotkey and AppleUI.IsSupportedHotkey(stored.hotkey)) then
     stored.hotkey = DEFAULT_HOTKEY
 end
 
@@ -143,6 +157,9 @@ local state = {
     target = stored.limit,
     languageMode = stored.language,
     hotkey = stored.hotkey,
+    themeMode = stored.theme,
+    glassOpacity = (stored.glassopacity or 72) / 100,
+    systemTheme = "light",
     detectedLang = detectGameLanguage() or "en",
     detectedKnown = false,
     lang = "en",
@@ -156,6 +173,9 @@ local state = {
 }
 
 if detectGameLanguage() ~= nil then state.detectedKnown = true end
+if AppleUI and AppleUI.DetectSystemTheme then
+    state.systemTheme = AppleUI.DetectSystemTheme()
+end
 
 local function resolveLanguage()
     if state.languageMode == "zh" or state.languageMode == "en" then
@@ -178,8 +198,12 @@ local LOCALES = {
         sectionTitle = "房间人数",
         intro = "原版上限为 6 人，可在此调整至最多 20 人。",
         playerLimitLabel = "人数上限",
-        applyLabel = "应用",
+        applyLabel = "应用设置",
         resetLabel = "恢复 20 人",
+        quickReduce = "减少",
+        quickIncrease = "增加",
+        quickReset = "重置",
+        quickLanguage = "语言",
         statusStarting = "正在应用设置…",
         statusApplying = "正在应用设置，请稍候…",
         statusReady = "设置已生效：%d 人。",
@@ -189,6 +213,12 @@ local LOCALES = {
         liveFmt = "当前房间容量：%s 人。",
         hintCapacity = "应用后，当前房间的容量会立即更新。若房间已经创建，请先离开并重新创建一次，让房间列表显示新的容量。",
         settingsHeading = "界面与快捷键",
+        themeLabel = "外观主题",
+        themeAutoShort = "自动",
+        themeLightLabel = "浅色",
+        themeDarkLabel = "深色",
+        themeAutoLight = "自动 · 浅色",
+        themeAutoDark = "自动 · 深色",
         languageLabel = "界面语言",
         langAutoLabel = "自动",
         langZhLabel = "简体中文",
@@ -204,6 +234,9 @@ local LOCALES = {
         hotkeyUnsupportedFmt = "不支持这个按键，快捷键仍为 %s。请按 F1–F12、字母、数字或空格键。",
         hotkeyButton = "修改快捷键",
         hotkeyCancelButton = "取消修改",
+        hotkeyLabel = "快捷键",
+        glassLabel = "玻璃透明度",
+        hotkeyListening = "请按键…",
         hotkeySpace = "空格",
         hintSaved = "设置会自动保存，并在每次启动时自动生效。",
         hintHotkey = "点击“修改快捷键”后直接按下新按键，新快捷键立即生效。",
@@ -215,8 +248,12 @@ local LOCALES = {
         sectionTitle = "Room capacity",
         intro = "The vanilla limit is 6. Raise it here to as many as 20 players.",
         playerLimitLabel = "Player limit",
-        applyLabel = "Apply",
+        applyLabel = "Apply settings",
         resetLabel = "Reset to 20",
+        quickReduce = "Decrease",
+        quickIncrease = "Increase",
+        quickReset = "Reset",
+        quickLanguage = "Language",
         statusStarting = "Applying settings…",
         statusApplying = "Applying settings, please wait…",
         statusReady = "Active: %d players.",
@@ -226,6 +263,12 @@ local LOCALES = {
         liveFmt = "Current room capacity: %s players.",
         hintCapacity = "The current room updates immediately. If a room already exists, leave it and create a new one so the room list shows the new capacity.",
         settingsHeading = "Interface & shortcut",
+        themeLabel = "Appearance",
+        themeAutoShort = "Auto",
+        themeLightLabel = "Light",
+        themeDarkLabel = "Dark",
+        themeAutoLight = "Auto · Light",
+        themeAutoDark = "Auto · Dark",
         languageLabel = "Interface language",
         langAutoLabel = "Auto",
         langZhLabel = "Chinese",
@@ -241,6 +284,9 @@ local LOCALES = {
         hotkeyUnsupportedFmt = "That key is not supported. Still %s. Use F1–F12, a letter, a digit, or Space.",
         hotkeyButton = "Change shortcut",
         hotkeyCancelButton = "Cancel change",
+        hotkeyLabel = "Shortcut",
+        glassLabel = "Glass opacity",
+        hotkeyListening = "Press a key…",
         hotkeySpace = "Space",
         hintSaved = "Settings are saved automatically and re-applied at every launch.",
         hintHotkey = "Click “Change shortcut”, then press the new key. It takes effect immediately.",
@@ -272,9 +318,13 @@ local function saveConfig()
     -- Use "\n" only: Lua's Windows text mode already expands it to CRLF.
     f:write("# Multiplayer Mod (TJ20Plus) settings\n")
     f:write("# limit: 6-20 | language: auto, zh, en | hotkey: F1-F12, A-Z, 0-9, SpaceBar\n")
+    f:write("# theme: auto (follow Windows), light or dark\n")
+    f:write("# glassopacity: 35-95 (glass panel opacity percent)\n")
     f:write("limit=" .. tostring(state.target) .. "\n")
     f:write("language=" .. tostring(state.languageMode) .. "\n")
     f:write("hotkey=" .. tostring(state.hotkey) .. "\n")
+    f:write("theme=" .. tostring(state.themeMode) .. "\n")
+    f:write("glassopacity=" .. tostring(math.floor(state.glassOpacity * 100 + 0.5)) .. "\n")
     f:close()
     return true
 end
@@ -388,8 +438,6 @@ end
 -- Dynamic UI text (current language)
 -- ---------------------------------------------------------------------------
 local uiReady = false
-local buildSection   -- forward declaration
-local refreshUiForLanguage -- forward declaration
 local cancelCapture -- forward declaration
 
 local function statusText(S)
@@ -405,22 +453,36 @@ local function statusText(S)
     return S.statusStarting
 end
 
+local function statusTone()
+    if state.statusKey == "ready" and state.helper_ok then return "success" end
+    if state.statusKey == "invalid" or state.statusKey == "fail" then return "danger" end
+    return "accent"
+end
+
 local function liveText(S)
     local parts = currentSessionLimits()
     if #parts == 0 then return S.liveNone end
     return string.format(S.liveFmt, table.concat(parts, " / "))
 end
 
-local function languageStatusText(S)
-    if state.languageMode == "auto" then
-        local name = (state.detectedLang == "zh") and S.langNameZh or S.langNameEn
-        return string.format(S.langStatusAutoFmt, name)
-    end
-    local name = (state.languageMode == "zh") and S.langNameZh or S.langNameEn
-    return string.format(S.langStatusManualFmt, name)
+local function themeValueText(S)
+    if state.themeMode == "light" then return S.themeLightLabel end
+    if state.themeMode == "dark" then return S.themeDarkLabel end
+    if state.systemTheme == "dark" then return S.themeAutoDark end
+    return S.themeAutoLight
 end
 
-local function hotkeyStatusText(S)
+local function languageValueText(S)
+    local name = state.lang == "zh" and S.langZhLabel or S.langEnLabel
+    if state.languageMode == "auto" then
+        return S.langAutoLabel .. " · " .. name
+    end
+    return name
+end
+
+-- The line below the menu rows shows the hotkey hint, or the most recent
+-- capture result.  The row itself always shows the current key.
+local function hotkeyHintText(S)
     local key = hotkeyDisplay(state.hotkey)
     if state.capturing then return S.hotkeyPrompt end
     local notice = state.hotkeyNotice
@@ -429,35 +491,56 @@ local function hotkeyStatusText(S)
         if notice.kind == "cancelled" then return string.format(S.hotkeyCancelledFmt, key) end
         if notice.kind == "unsupported" then return string.format(S.hotkeyUnsupportedFmt, key) end
     end
-    return string.format(S.hotkeyStatusFmt, key)
+    return S.hintHotkey
 end
 
 local function updateUiTexts()
-    if not uiReady or not ModMenu then return end
+    if not (uiReady and AppleUI) then return end
     local S = LOCALES[state.lang]
-    pcall(function()
-        ModMenu.SetLabel("CrewLimit", "status", statusText(S))
-        ModMenu.SetLabel("CrewLimit", "live", liveText(S))
-        ModMenu.SetLabel("CrewLimit", "langStatus", languageStatusText(S))
-        ModMenu.SetLabel("CrewLimit", "hotkeyStatus", hotkeyStatusText(S))
-        ModMenu.SetButtonLabel("CrewLimit", "hotkeyButton", state.capturing and S.hotkeyCancelButton or S.hotkeyButton)
-        ModMenu.SetButtonActive("CrewLimit", "hotkeyButton", state.capturing)
-
-        ModMenu.SetButtonLabel("CrewLimit", "langAuto", S.langAutoLabel)
-        ModMenu.SetButtonLabel("CrewLimit", "langZh", S.langZhLabel)
-        ModMenu.SetButtonLabel("CrewLimit", "langEn", S.langEnLabel)
-        ModMenu.SetButtonActive("CrewLimit", "langAuto", state.languageMode == "auto")
-        ModMenu.SetButtonActive("CrewLimit", "langZh", state.languageMode == "zh")
-        ModMenu.SetButtonActive("CrewLimit", "langEn", state.languageMode == "en")
+    local ok, err = pcall(function()
+        AppleUI.Refresh({
+            lang = state.lang,
+            themeMode = state.themeMode,
+            systemTheme = state.systemTheme,
+            target = state.target,
+            applying = state.applying,
+            capturing = state.capturing,
+            statusText = statusText(S),
+            statusTone = statusTone(),
+            liveText = liveText(S),
+            title = S.title,
+            subtitle = S.subtitle,
+            quickReduce = S.quickReduce,
+            quickIncrease = S.quickIncrease,
+            quickReset = S.quickReset,
+            quickLanguage = S.quickLanguage,
+            capacityHeading = S.sectionTitle,
+            limitLabel = S.playerLimitLabel,
+            applyLabel = S.applyLabel,
+            resetLabel = S.resetLabel,
+            capacityHint = S.hintCapacity,
+            settingsHeading = S.settingsHeading,
+            themeLabel = S.themeLabel,
+            themeValue = themeValueText(S),
+            languageLabel = S.languageLabel,
+            languageValue = languageValueText(S),
+            hotkeyLabel = S.hotkeyLabel,
+            hotkeyValue = state.capturing and S.hotkeyListening or hotkeyDisplay(state.hotkey),
+            glassLabel = S.glassLabel,
+            glassOpacity = state.glassOpacity,
+            glassValue = (math.floor(state.glassOpacity * 100 + 0.5)) .. "%",
+            hotkeyHint = hotkeyHintText(S),
+            footer = S.hintSaved,
+            versionText = "TJ20Plus · v" .. MOD_VERSION,
+        })
     end)
+    if not ok then log("UI refresh failed: " .. tostring(err)) end
 end
 
 -- Button path: keep the game responsive while the external helper runs. The
--- helper itself is tiny (usually well under a second), but launching a child
--- process from the game thread can block rendering on some Windows systems.
--- LoopAsync runs os.execute off the render thread and stops when its callback
--- returns true (UE4SS contract), so this is a one-shot worker. The game-thread
--- tick then publishes the finished state back to the UI within one second.
+-- helper itself is tiny, but launching a child process from the game thread
+-- can block rendering on some Windows systems. LoopAsync runs os.execute off
+-- the render thread and stops when its callback returns true (one-shot worker).
 local function applyLimitFromUi(rawLimit)
     if state.applying then return false end
     local limit = clampLimit(rawLimit)
@@ -503,9 +586,9 @@ end
 -- UI callbacks
 -- ---------------------------------------------------------------------------
 local function beginCapture()
-    if not ModMenu or not uiReady then return end
+    if not uiReady or not AppleUI then return end
     state.hotkeyNotice = nil
-    if ModMenu.BeginKeyCapture() then
+    if AppleUI.BeginKeyCapture() then
         state.capturing = true
         log("hotkey capture started")
     else
@@ -517,9 +600,9 @@ local function beginCapture()
 end
 
 cancelCapture = function(withNotice)
-    if not ModMenu then return end
+    if not AppleUI then return end
     if state.capturing then
-        ModMenu.EndKeyCapture()
+        AppleUI.EndKeyCapture()
         state.capturing = false
         if withNotice ~= false then state.hotkeyNotice = { kind = "cancelled" } end
         log("hotkey capture cancelled")
@@ -538,189 +621,109 @@ local function setLanguageMode(mode)
         state.detectedKnown = true
     end
     local newLang = resolveLanguage()
-    local changed = newLang ~= state.lang
     state.lang = newLang
     saveConfig()
     log("ui language mode=" .. tostring(mode) .. " lang=" .. tostring(state.lang))
-    if changed then
-        refreshUiForLanguage()
-    else
-        updateUiTexts()
-    end
-end
-
-buildSection = function()
-    local S = LOCALES[state.lang]
-    return {
-        id = "CrewLimit",
-        title = S.sectionTitle,
-        items = {
-            { type = "label", label = S.intro, tone = "normal" },
-            { type = "label", id = "live", label = liveText(S), tone = "accent" },
-            {
-                type = "number",
-                id = "maxPlayers",
-                label = S.playerLimitLabel,
-                default = state.target,
-                min = MIN_LIMIT,
-                max = MAX_LIMIT,
-                integer = true,
-                fill = false,
-                fieldWidth = 112,
-                debounceMs = 0,
-            },
-            {
-                type = "row",
-                items = {
-                    {
-                        type = "button",
-                        id = "apply",
-                        label = S.applyLabel,
-                        variant = "primary",
-                        onClick = function()
-                            cancelCapture(false)
-                            local value = ModMenu.Get("CrewLimit", "maxPlayers")
-                            if applyLimitFromUi(value) then
-                                log("UI applied value=" .. tostring(state.target))
-                            end
-                            updateUiTexts()
-                        end,
-                    },
-                    {
-                        type = "button",
-                        id = "reset",
-                        label = S.resetLabel,
-                        variant = "secondary",
-                        onClick = function()
-                            cancelCapture(false)
-                            pcall(function() ModMenu.Set("CrewLimit", "maxPlayers", 20) end)
-                            applyLimitFromUi(20)
-                            log("UI reset value=20")
-                            updateUiTexts()
-                        end,
-                    },
-                },
-            },
-            { type = "label", id = "status", label = statusText(S), tone = "status" },
-            { type = "label", label = S.hintCapacity, tone = "muted" },
-            { type = "separator" },
-            { type = "label", label = S.settingsHeading, tone = "heading", fontSize = 19 },
-            { type = "label", label = S.languageLabel, tone = "normal", bold = true, fontSize = 16 },
-            {
-                type = "row",
-                items = {
-                    {
-                        type = "button",
-                        id = "langAuto",
-                        label = S.langAutoLabel,
-                        variant = "secondary",
-                        active = (state.languageMode == "auto"),
-                        onClick = function() setLanguageMode("auto") end,
-                    },
-                    {
-                        type = "button",
-                        id = "langZh",
-                        label = S.langZhLabel,
-                        variant = "secondary",
-                        active = (state.languageMode == "zh"),
-                        onClick = function() setLanguageMode("zh") end,
-                    },
-                    {
-                        type = "button",
-                        id = "langEn",
-                        label = S.langEnLabel,
-                        variant = "secondary",
-                        active = (state.languageMode == "en"),
-                        onClick = function() setLanguageMode("en") end,
-                    },
-                },
-            },
-            { type = "label", id = "langStatus", label = languageStatusText(S), tone = "muted" },
-            { type = "label", id = "hotkeyStatus", label = hotkeyStatusText(S), tone = "status" },
-            {
-                type = "row",
-                items = {
-                    {
-                        type = "button",
-                        id = "hotkeyButton",
-                        label = state.capturing and S.hotkeyCancelButton or S.hotkeyButton,
-                        variant = "secondary",
-                        active = state.capturing,
-                        onClick = function()
-                            if state.capturing then
-                                cancelCapture(true)
-                            elseif ModMenu.IsOpen() then
-                                beginCapture()
-                            end
-                        end,
-                    },
-                },
-            },
-            { type = "label", label = S.hintHotkey, tone = "muted" },
-            { type = "separator" },
-            { type = "label", label = S.hintSaved, tone = "muted" },
-        },
-    }
-end
-
-refreshUiForLanguage = function()
-    if not (uiReady and ModMenu) then return end
-    local S = LOCALES[state.lang]
-    local ok, err = pcall(function()
-        ModMenu.SetChrome({ title = S.title, subtitle = S.subtitle, closeLabel = S.closeLabel })
-        ModMenu.Register(buildSection())
-    end)
-    if not ok then log("language UI rebuild failed: " .. tostring(err)) end
     updateUiTexts()
 end
 
+local function cycleLanguageMode()
+    local order = { "auto", "zh", "en" }
+    local nextMode = "auto"
+    for i, mode in ipairs(order) do
+        if state.languageMode == mode then
+            nextMode = order[(i % #order) + 1]
+            break
+        end
+    end
+    setLanguageMode(nextMode)
+end
+
+local function setThemeMode(mode)
+    if not VALID_THEME_MODES[mode] then return end
+    state.themeMode = mode
+    saveConfig()
+    log("ui theme mode=" .. tostring(mode) .. " target=" .. ((mode == "auto") and state.systemTheme or mode))
+    updateUiTexts()
+end
+
+local function cycleThemeMode()
+    local order = { "auto", "light", "dark" }
+    local nextMode = "auto"
+    for i, mode in ipairs(order) do
+        if state.themeMode == mode then
+            nextMode = order[(i % #order) + 1]
+            break
+        end
+    end
+    setThemeMode(nextMode)
+end
+
 local function initUi()
-    if not ModMenu then
-        log("ModMenu failed to load: " .. tostring(modmenuErr))
+    if not AppleUI then
+        log("AppleUI failed to load: " .. tostring(uiErr))
         return
     end
-    local S = LOCALES[state.lang]
     local ok, err = pcall(function()
-        ModMenu.Init({
-            title = S.title,
-            subtitle = S.subtitle,
-            closeLabel = S.closeLabel,
-            showHint = false,
-            showDock = false,
-            instanceId = "TJ20Plus",
-            key = Key.F3,
-            keyHint = state.hotkey,
-            keyName = state.hotkey,
-            inputBackend = "engine",  -- game uses native Slate input; poll IsInputKeyDown
-            cursorMode = "modmenu",    -- draw our own cursor above the panel
-            cursorScale = 1.25,
-            dock = "right",
-            widthFrac = 0.34,
-            topFrac = 0.07,
-            theme = "game",
-            fontScale = 1.0,
-            fontTitle = 28,
-            fontHint = 16,
-            fontItem = 16,
-            fontSection = 22,
-            fontDropdown = 15,
-            consoleCommand = "tj20plus",
-            debug = false,
+        AppleUI.Init({
+            hotkey = state.hotkey,
+            log = log,
+            onOpen = function()
+                if state.capturing then cancelCapture(false) end
+                state.hotkeyNotice = nil
+                updateUiTexts()
+            end,
+            onClose = function()
+                if state.capturing then cancelCapture(false) end
+                state.hotkeyNotice = nil
+            end,
+            onApply = function(rawText)
+                if applyLimitFromUi(rawText) then
+                    log("UI apply requested value=" .. tostring(clampLimit(rawText)))
+                end
+                updateUiTexts()
+            end,
+            onReset = function()
+                cancelCapture(false)
+                state.hotkeyNotice = nil
+                AppleUI.SetInputValue(20)
+                applyLimitFromUi(20)
+                log("UI reset value=20")
+                updateUiTexts()
+            end,
+            onCycleLanguage = function()
+                cycleLanguageMode()
+            end,
+            onCycleTheme = function()
+                cycleThemeMode()
+            end,
+            onHotkeyButton = function()
+                if state.capturing then
+                    cancelCapture(true)
+                else
+                    beginCapture()
+                end
+            end,
+            onGlassOpacityChanged = function(v)
+                if v == nil then return end
+                if v < 0.35 then v = 0.35 elseif v > 0.95 then v = 0.95 end
+                state.glassOpacity = v
+                saveConfig()
+                updateUiTexts()
+            end,
+            onInputChanged = function()
+                updateUiTexts()
+            end,
         })
-        ModMenu.OnOpen(function()
-            if state.capturing then cancelCapture(false) end
-            state.hotkeyNotice = nil
-            updateUiTexts()
-        end)
-        ModMenu.Register(buildSection())
     end)
     if not ok then
-        log("ModMenu init/register failed: " .. tostring(err))
+        log("AppleUI init failed: " .. tostring(err))
         return
     end
     uiReady = true
     updateUiTexts()
-    log("UI ready (hotkey=" .. tostring(state.hotkey) .. ", language=" .. tostring(state.lang) .. ")")
+    log("UI ready (hotkey=" .. tostring(state.hotkey) .. ", language=" .. tostring(state.lang) ..
+        ", theme=" .. tostring(state.themeMode) .. "/" .. tostring(state.systemTheme) .. ")")
 end
 
 -- ---------------------------------------------------------------------------
@@ -768,7 +771,7 @@ LoopInGameThreadWithDelay(1000, function()
                     cancelCapture(false)
                     state.lang = newLang
                     log("game language changed (" .. tostring(old) .. " -> " .. tostring(detected) .. "); UI follows " .. state.lang)
-                    refreshUiForLanguage()
+                    updateUiTexts()
                 end
             end
         end
@@ -781,20 +784,20 @@ end)
 
 -- Hotkey recorder: runs on the game thread and polls only while recording.
 LoopInGameThreadWithDelay(40, function()
-    if not (uiReady and state.capturing and ModMenu) then return end
-    if not ModMenu.IsOpen() then
+    if not (uiReady and state.capturing and AppleUI) then return end
+    if not AppleUI.IsOpen() then
         cancelCapture(false)
         return
     end
-    local captured = ModMenu.PollCapturedKey()
+    local captured = AppleUI.PollCapturedKey()
     if captured == nil then return end
     if captured == "Escape" then
         cancelCapture(true)
         return
     end
     local oldKey = state.hotkey
-    local accepted = ModMenu.SetKey(captured)
-    ModMenu.EndKeyCapture()
+    local accepted = AppleUI.SetKey(captured)
+    AppleUI.EndKeyCapture()
     state.capturing = false
     if accepted then
         state.hotkey = captured
