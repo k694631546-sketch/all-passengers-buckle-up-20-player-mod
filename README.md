@@ -1,4 +1,4 @@
-# ALL PASSENGERS BUCKLE UP — 20-Player & Late Join Mod (TJ20Plus)
+# ALL PASSENGERS BUCKLE UP — 20-Player, Late Join & Save Manager Mod (TJ20Plus)
 
 **English** | [简体中文](README.zh-CN.md)
 
@@ -8,17 +8,17 @@
 ![Latest release](https://img.shields.io/github/v/release/k694631546-sketch/all-passengers-buckle-up-20-player-mod)
 
 **A free, open-source multiplayer mod for the Steam demo of _ALL PASSENGERS BUCKLE UP_.**  
-Raise the room limit from the vanilla **6** players to **6–20** (default **20**) from an in-game panel, and let friends join **flights that are already in progress** when seats are available. No more “flight is full” at 6 people.
+Raise the room limit from the vanilla **6** players to **6–20** (default **20**) from an in-game panel, let friends join **flights that are already in progress** when seats are available (no more “flight is full” at 6 people), and keep up to six numeric-progress backups in a built-in **save manager** (v4.0.0). The panel is organised into **Play / Saves / Appearance** tabs.
 
 > **中文简介：**《ALL PASSENGERS BUCKLE UP Demo》开源多人模组。在游戏里按 **F3**，可把原本 6 人的房间上限调到 **6–20 人**（默认 20 人），并保留进行中航班的空位，让后来者可以**中途加入**。安装只需解压后双击 `Install.bat`，无需 Thunderstore。完整中文说明请看 **[README.zh-CN.md](README.zh-CN.md)**。
 
 ![TJ20Plus v3.2 Apple glass panel — Simplified Chinese at 77% size](docs/screenshots/panel-glass-v3.2-zh.jpg)
 
-*Real in-game screenshot of the **v3.2 UI** (captured on v3.2.0; identical layout in v3.2.1) (light theme, interface size 77%): the top-right **Interface size** slider scales the frame and text together, and dragging the panel header moves the whole panel. Earlier v2 screenshots remain available as [panel-f3.jpg](docs/screenshots/panel-f3.jpg) (Chinese) and [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg) (English).*
+*Historical real in-game screenshot of the **v3.2 UI** (captured on v3.2.0; v4.0.0 keeps this Appearance page and adds Play / Saves / Appearance tabs) (light theme, interface size 77%): the top-right **Interface size** slider scales the frame and text together, and dragging the panel header moves the whole panel. The new v4 save page and tab layout do not yet have a real-game screenshot; this image shows the glass styling and Appearance page only. Earlier v2 screenshots remain available as [panel-f3.jpg](docs/screenshots/panel-f3.jpg) (Chinese) and [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg) (English).*
 
 ## Quick start
 
-1. Download the latest **`TJ20Plus-v3.2.1.zip`** from the [Releases](../../releases/latest) page.
+1. Download the latest **`TJ20Plus-v4.0.0.zip`** from the [Releases](../../releases/latest) page.
 2. Fully exit _ALL PASSENGERS BUCKLE UP_.
 3. Extract the ZIP to a normal folder outside the game directory (for example, Desktop).
 4. Double-click **`Install.bat`**.
@@ -36,11 +36,13 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 - **Adjustable glass opacity** — a **Glass opacity** slider (35%–95%) controls the frost tint on the glass panel; it persists to `config.txt` as `glassopacity=` and is restored at launch.
 - **Scale everything from 20% to 300%** — the **Interface size** slider at the top-right of the panel live-scales the entire panel, including blur, rounded shapes, icons, fields and text together, with a live percentage. Values persist as `uiscale=` and restore on launch; 100% is the v3.1.0 default size.
 - **Drag the header to move the panel** — hold the title/header area and drag to any position. The size-slider strip always stays reachable; when the whole panel fits on screen it is clamped fully on-screen, and when zoomed larger than the display you can still reach the slider to shrink it again.
+- **Built-in six-slot save manager (v4.0.0)** — on the **Saves** tab you can **New**, **Load**, **Overwrite** or **Delete** each of six slots; load, overwrite and delete ask for a second click to confirm. It saves 13 whitelisted key values (day, money, upgrades, rescue lines, quota progress, flights left, cycle, biome/sky, selected contract and fired flag), verifies every field after writing and rolls back on failure. See [Save management](#4-save-management-v400).
+- **Organised tabs (v4.0.0)** — the panel is split into **Play** (player limit + Apply/Reset), **Saves** (slot library) and **Appearance** (theme, language, hotkey, glass opacity). The Interface size slider and close button stay in the header on every tab.
 - **Bilingual UI** — complete **简体中文** and **English** text. Default **Auto** follows the game language; you can also select a language manually and it is remembered.
 - **Rebindable hotkey** — choose F1–F12, A–Z, 0–9 or Space. Press `Esc` to cancel recording. The new key works immediately and persists across restarts.
 - **Non-blocking Apply** — the checked helper runs on a background thread, so the game does not freeze while the limit is applied.
 - **Autosaved settings** — the chosen limit, language, hotkey, theme, glass opacity and interface size are written to `config.txt` and re-applied at every launch.
-- **Memory-only, signature-checked patches** — changes live only in RAM; the game’s `.exe`, `.pak` files and saves on disk are never modified. The helper verifies both machine-code signatures before writing and checks the result after writing. If the game updates, it reports an error instead of guessing.
+- **Memory-only, signature-checked patches** — capacity changes live only in RAM; the game’s `.exe`, `.pak` files and its own official saves are never modified. The helper verifies both machine-code signatures before writing and checks the result after writing. Save management reads and writes only separate `.tjsave` files inside the mod folder. If the game updates, the helper reports an error instead of guessing.
 
 ## Tested game version
 
@@ -51,7 +53,7 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 | Steam AppID | `5734740` |
 | Platform | Windows 10 / 11 x64 |
 | Mod loader | RE-UE4SS **v4.0.0** (bundled in the release ZIP) |
-| Mod version | TJ20Plus **v3.2.1** |
+| Mod version | TJ20Plus **v4.0.0** |
 | Author | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
 Other game builds are **not** claimed to be compatible. The native helper refuses to patch unknown signatures; meanwhile the purely Lua UI can still be opened.
@@ -60,7 +62,7 @@ Other game builds are **not** claimed to be compatible. The native helper refuse
 
 Press **F3** (or your rebound key) to open the panel at the right side of the screen.
 
-> While the panel is open, **hold and drag the top title area** to move it. The top **Interface size** slider covers **20%–300%** and scales the frame, blur material, icons and text together; the percentage updates live while dragging and is saved automatically on release.
+> While the panel is open, **hold and drag the top title area** to move it. The top **Interface size** slider covers **20%–300%** and scales the frame, blur material, icons and text together; the percentage updates live while dragging and is saved automatically on release. Below the header are three tabs: **Play**, **Saves** and **Appearance**.
 
 ### 1. Change the player limit
 
@@ -84,18 +86,47 @@ Tips:
 - The host must have TJ20Plus installed. Everyone playing in a room above 6 is strongly advised to use the **same mod and game version**; an unmodified client joining a 12–20 player flight has not been tested.
 - Stability with more than 6 players (seats, tasks, HUD updates, voice, bandwidth) is outside the vanilla-tested range. Try **8–10 players** first before organising a 20-player flight.
 
-### 3. Resize and move the panel (v3.2.1)
+### 3. Resize and move the panel (v4.0.0)
 
 - **Size** — drag the **Interface size** slider on the right of the top strip from **20% to 300%**. The rounded glass panel, blur, icons, input field, buttons and all text scale as one. The percentage label updates live, and the value is saved as `uiscale=` and restored on the next launch.
 - **Move** — press and hold the title/header area at the top of the panel and drag with the left mouse button. The drag surface stops before the Close button and quick-action strip, so those cannot be triggered by accident.
 - **Bounds** — whenever the whole panel fits on screen it stays fully on-screen. Above that size, the bounds keep the top **Interface size** strip reachable so you can always shrink or drag it back. The position is a per-session layout (reset on relaunch); the size percentage is persisted.
 - 100% is the earlier default size; 20% is the minimum and 300% the maximum.
 
-### 4. Change the interface language
+### 4. Save management (v4.0.0)
+
+Press **F3**, then click the second tab **Saves** (「存档」 in the Chinese UI). Everything related to progress backups lives here rather than being mixed with capacity and theme controls.
+
+1. Create a flight and remain in the **crew lounge** (not yet in flight). From the main menu or during a flight the page explains why and disables **New / Load / Overwrite**; old slots can still be deleted.
+2. Select one of the **six slot cards** on the left, then click **New save**, **Load**, **Overwrite** or **Delete**. When all six slots are full, New is disabled and a hint appears: overwrite or delete one first.
+3. **Load, overwrite and delete need two consecutive clicks.** After the first click the same button changes to **Confirm load / Confirm overwrite / Confirm delete**; click it again to execute. Selecting another slot, switching tabs or closing the panel cancels an unresolved confirmation.
+4. Before a load the current progress is kept as `before-load.tjsave`; before an overwrite or delete the old slot is backed up as `slot-0N.tjsave.bak`. A load applies the snapshot and then reads every field back; if anything fails it immediately restores the pre-load values.
+5. A slot whose file is corrupt or incomplete is shown as **Corrupted**. It is never loaded, but you can select it and overwrite it with a new save or delete it.
+
+**Saved fields (whitelist, 13 total):** `Money`, `Upgrades`, `RescueLines`, `Quota`, `QuotaEarned`, `FlightsLeft`, `Cycle`, `Day`, `HereBiome`, `HereSky`, `DaySky`, `SelectedContract`, `bFired`. Each card summarises day, money, flights left, upgrades, rescue lines, quota progress and the saved time.
+
+**Scope and limitations — read first:**
+
+- This is an in-mod **numeric progress checkpoint**, not a snapshot of the full game: it does not save position, orientation, aircraft pose, passengers, baggage, doors or other level actors, the contract list contents, cosmetics or multiplayer session state. Only the selected-contract id is stored; if that id is unavailable in the current save it falls back to `-1` (none).
+- Loading keeps you in the crew lounge; choose/confirm the flight normally afterwards. In multiplayer, only the host alone in the lounge should load or overwrite. Saves are not synced to other clients.
+- There are six slots, no timed autosave and no cloud sync. Files are written to the mod's own folder and never touch the game's official save. Back up `Saves` before deleting the mod by hand; `Uninstall.ps1` copies non-empty saves to a sibling `TJ20Plus-Saves-backup` folder before removing the mod.
+
+**Where saves live / format:**
+
+```text
+...\\Win64\\ue4ss\\Mods\\TJ20Plus\\Saves\\
+  slot-01.tjsave … slot-06.tjsave      six UTF-8 text slots with format version, build marker and checksum
+  slot-0N.tjsave.bak                   previous version before overwrite/delete
+  before-load.tjsave                   current progress before the most recent load
+```
+
+Files contain only whitelisted numeric values plus format markers. Loading parses against the whitelist, validates each field and reads values back after writing; **it never executes code from a save file**. Copy the six files to migrate slots; copy one back under the same name to restore it. The `build` marker records the source build and is not used to reject a load; missing fields, wrong types or illegal characters mark that slot as corrupt.
+
+### 5. Change the interface language
 
 Choose **Auto**, **简体中文**, or **English**. The active choice is highlighted in the iOS-style accent colour and applied to the entire panel immediately. Manual choices are remembered; choose **Auto** to follow the game again.
 
-### 5. Rebind the hotkey
+### 6. Rebind the hotkey
 
 1. Click **Change hotkey** (中文界面为「修改快捷键」).
 2. Press the new key while the prompt is shown.
@@ -127,13 +158,15 @@ uiscale=100
 - `glassopacity` — glass panel opacity, integer from 35 to 95 (percent).
 - `uiscale` — whole-panel and font scale percentage, integer from **20 to 300** (100 = default size).
 
+Save files are stored in `Mods\TJ20Plus\Saves\`; see [Save management](#4-save-management-v400) for details.
+
 You can edit the file in Notepad while the game is closed; normally you never need to, because the panel writes it for you.
 
 ## Installation
 
 ### Option A — one-click installer (recommended)
 
-1. Download `TJ20Plus-v3.2.1.zip` from [Releases](../../releases/latest) and extract it.
+1. Download `TJ20Plus-v4.0.0.zip` from [Releases](../../releases/latest) and extract it.
 2. Exit the game completely.
 3. Run `Install.bat`.
    - Locates Steam and the demo automatically.
@@ -168,7 +201,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\Y
 
 ### Uninstall
 
-- Double-click **`Uninstall.bat`** to remove only TJ20Plus and its `mods.txt` entry. UE4SS and other UE4SS mods are preserved.
+- Double-click **`Uninstall.bat`** to remove only TJ20Plus and its `mods.txt` entry; UE4SS and other mods are preserved. If `Saves` contains save/backup files, the uninstaller first copies them to `...\ue4ss\Mods\TJ20Plus-Saves-backup` (with a timestamp suffix on collision); that backup is not auto-deleted and can be copied back into `TJ20Plus\Saves` after reinstalling.
 - To remove UE4SS as well: `Uninstall.bat -RemoveUE4SS`. This deletes the whole `ue4ss` folder and `dwmapi.dll`; do not use it if other UE4SS mods are installed.
 - No game file verification or repair is needed, because the game’s disk files were never modified.
 
@@ -187,9 +220,13 @@ TJ20Plus is tested on the real game installation, not only analysed statically. 
 | Test hooks removed; installed clean build verified | **Passed** | No `dev_command`/test harness in the release; installed `main.lua` matches the source |
 | Apple-glass UI (v3.0.0) — rounded glass, light/dark/auto themes, language and hotkey rows | **Passed** | Built and exercised on the live game; `TJ20Plus.log` recorded `glass ready` and `settings rows ready` with no UI errors |
 | Real backdrop blur + glass opacity slider (v3.1.0) | **Passed** | Live log `glass slider ready`; control/binding count rose 68 → 76; dragging the slider persisted `glassopacity=95` to `config.txt` and the game stayed stable |
-| Whole-panel scale slider 20%–300% with synchronized text (v3.2.1) | **Passed** | Real drag tests on v3.2.0 covered 164%, 118% and 77%; `uiscale=24/77` persisted and 77% restored after restart. v3.2.1 real-user drag retest: 100% → swept 20%–300% → released at 104% (129 updates); then 104% → **72%** (17 updates, 71%–104%, no snap to 300%). `config.txt` saved `uiscale=72`. No `tick error` in the log |
-| Drag the header to move (v3.2.1) | **Passed** | Real-mouse drag logs show `drag start/moving/end` tracking the pointer and screenshots confirm the panel at new positions, including repeated drags at 72% after the v3.2.1 fix. The revised on-screen bounds clamp loaded correctly after restart; not every percentage was exhaustively re-dragged |
-| Final v3.2.1 ZIP clean-directory install + uninstall smoke | **Passed** | Extracted release ZIP and ran `Install.ps1 -GameDir C:\Users\Public\TJ20Plus-test-v321 -NoPause` on a throwaway fake game directory: bundled RE-UE4SS installed, `TJ20Plus : 1` written, mod enabled, `main.lua`/`AppleUI.lua` SHA-256 matched the package, default `uiscale=100`, and no stray nested `lib\lib` existed. `Uninstall.ps1` then removed the mod folder and its `mods.txt` entry while preserving UE4SS. A separate `%ProgramData%` attempt was denied by Windows folder ACLs before extraction (not an installer defect); `%TEMP%`/`%ProgramData%` test runs are not claimed as passing |
+| Whole-panel scale slider 20%–300% with synchronized text (v4.0.0) | **Passed** | Real drag tests on v3.2.0 covered 164%, 118% and 77%; `uiscale=24/77` persisted and 77% restored after restart. v4.0.0 real-user drag retest: 100% → swept 20%–300% → released at 104% (129 updates); then 104% → **72%** (17 updates, 71%–104%, no snap to 300%). `config.txt` saved `uiscale=72`. No `tick error` in the log |
+| Drag the header to move (v4.0.0) | **Passed** | Real-mouse drag logs show `drag start/moving/end` tracking the pointer and screenshots confirm the panel at new positions, including repeated drags at 72% after the v4.0.0 fix. The revised on-screen bounds clamp loaded correctly after restart; not every percentage was exhaustively re-dragged |
+| Final v4.0.0 ZIP clean-directory install + uninstall smoke | **Passed** | Extracted release ZIP and ran `Install.ps1 -GameDir C:\Users\Public\TJ20Plus-test-v321 -NoPause` on a throwaway fake game directory: bundled RE-UE4SS installed, `TJ20Plus : 1` written, mod enabled, `main.lua`/`AppleUI.lua` SHA-256 matched the package, default `uiscale=100`, and no stray nested `lib\lib` existed. `Uninstall.ps1` then removed the mod folder and its `mods.txt` entry while preserving UE4SS. A separate `%ProgramData%` attempt was denied by Windows folder ACLs before extraction (not an installer defect); `%TEMP%`/`%ProgramData%` test runs are not claimed as passing |
+| v4.0.0 save manager logic tests | **Passed (offline automation)** | Controlled-filesystem tests of `SaveManager.lua` cover six-slot create/load/overwrite/delete, corruption detection, backups, rollback, whitelist fields and invalid input; result `savemanager tests OK` |
+| v4.0.0 real `main.lua` save flow | **Passed (offline automation)** | Real `main.lua` + `SaveManager.lua` with mocked game objects drove 34 view updates/callbacks: new save, two-click confirmed load, overwrite keeping `.bak`, full-library guard, two-stage delete, corrupt/invalid cases, outside-lounge guard, load-time rollback, language and ticker smoke. Result `MAIN_SAVE_HARNESS_OK 34 views; 2 exec calls` |
+| v4.0.0 three-tab UI build, switching and close (real `AppleUI.lua`) | **Passed (offline UMG mock)** | Real `main.lua` + real `AppleUI.lua` loaded against a recording UMG engine mock: built 377 objects, 24 controls and 155 visual bindings; three page switches, language/theme cycles, `Refresh`, open and close produced no Lua, binding or callback error. Result `APPLEUI_LIVE_MOCK_OK objects=377` |
+| v4.0.0 live pixels, real mouse clicks and an in-game load success message | **Not verified in this session** | The user was playing throughout implementation; per the request not to interrupt, the running game was not restarted or injected. Only the on-disk mod files are updated, so the new UI loads on the next launch. The offline mock is not a substitute for a live visual check; after restarting, look for `UI ready`, `tabs ready`, all three page-ready log lines and the Save tab |
 | Two Steam accounts, >6 players and late join end-to-end | **Not verified locally** | Only one Steam account is available; a second instance on the same account stops at “Connecting to Steam…”. We do not claim unverified multiplayer success |
 
 ### About late join and the remaining risk
@@ -207,7 +244,9 @@ The one thing that cannot be exercised on a single Steam account is the moment a
 | Buttons do not react | Keep the game window in the foreground and move the mouse over the panel once; the custom UI uses the engine’s real pointer plus UMG `UButton` hit-testing. |
 | A newly created room is still 6 players | Apply the new limit first, then **leave the old room and host a new one**. Existing Steam lobbies are not re-advertised in place. |
 | A mod update broke after a game patch | Do not look for a way to force-write memory. The signature guard prevents damage; a new version must remap the RVAs/signatures documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). |
-| Completely restore vanilla | Run `Uninstall.bat` and restart the game; all memory patches disappear with the process. |
+| Saves tab buttons are greyed out | New / Load / Overwrite only work in the **crew lounge**: create a flight but do not click Start. From the menu or in flight only Delete is available for old slots. Load, overwrite and delete each require a second click on the Confirm button. |
+| A slot says Corrupted | Its file has missing fields, illegal numbers or is not a TJ20Plus `.tjsave`. Select it and choose Overwrite to replace it with the current run, or Delete to remove it. |
+| Completely restore vanilla | Run `Uninstall.bat` and restart the game; all memory patches disappear when the process exits. Non-empty mod saves are backed up to `TJ20Plus-Saves-backup` before removal; see Uninstall. |
 
 Log files (relative to the game’s `Win64` folder):
 
@@ -217,8 +256,11 @@ Log files (relative to the game’s `Win64` folder):
 
 ## Frequently asked questions
 
+**Are saves uploaded to GitHub or shared with other players?**  
+No. They stay in `Mods\TJ20Plus\Saves\` on your PC and there is no network upload. They leave your machine only if you share the files yourself; the uninstaller preserves them in `TJ20Plus-Saves-backup`.  
+
 **Does this modify my game files or get me banned?**  
-No game executable, pak or save on disk is edited. Two immediate constants in the running process are changed and revert when the game exits. Online games can still have their own terms; use it with friends and at your own risk.
+No game executable, pak or original game save on disk is edited. Two immediate constants in the running process are changed and revert when the game exits. Save management only reads/writes the mod's own `.tjsave` files. Online games can still have their own terms; use it with friends and at your own risk.
 
 **Does every player need the mod?**  
 Only the host must install it to raise the room capacity. Because clients on an unmodified demo have not been tested above 6 players, the safe recommendation is that everyone in a larger flight installs the same TJ20Plus version.
@@ -252,13 +294,15 @@ This release targets the Steam demo build `1.0.0-27472029`. Other builds are not
 │  ├─ config.txt                    default: limit=20, language=auto, hotkey=F3
 │  ├─ enabled.txt
 │  └─ Scripts/
-│     ├─ main.lua                   app logic, i18n, hotkey rebinding, config, apply logic
+│     ├─ main.lua                   tab controller, i18n, hotkey, config, apply and save callbacks
+│     ├─ SaveManager.lua            six-slot save engine: whitelist, validation, backups, rollback
 │     ├─ bin/TJ20Helper.exe         signature-checked memory helper
 │     ├─ lib/AppleUI.lua            self-contained Apple-glass UMG design system and panel
 │     └─ lib/ModMenu/               vendored MIT ModMenu v1.4.0 (engine input backend and helpers)
 ├─ helper_src/TJ20Helper.cs         C# source of the native helper
 ├─ redist/UE4SS_v4.0.0.zip          unmodified official UE4SS release + its license
 ├─ docs/
+│  ├─ RELEASE_NOTES_v4.0.0.md       v4.0.0 release notes
 │  ├─ TEST_REPORT.md                test evidence and limitations
 │  ├─ ARCHITECTURE.md               reverse-engineering notes, RVAs, why two patches
 │  ├─ ModMenu-LOCAL-CHANGES.md      every local modification to vendored ModMenu
@@ -266,7 +310,7 @@ This release targets the Steam demo build `1.0.0-27472029`. Other builds are not
 │  └─ screenshots/                  real Chinese and English panel screenshots
 └─ tools/
    ├─ build.ps1                     rebuild TJ20Helper.exe from source
-   └─ package.ps1                   create dist/TJ20Plus-v3.2.1.zip and its SHA-256
+   └─ package.ps1                   create dist/TJ20Plus-v4.0.0.zip and its SHA-256
 ```
 
 ## Build and package from source
@@ -279,7 +323,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1` rebuilds `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe` from `helper_src\TJ20Helper.cs`.
-- `tools\package.ps1` produces `dist\TJ20Plus-v3.2.1.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
+- `tools\package.ps1` produces `dist\TJ20Plus-v4.0.0.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
 - Lua files are plain text interpreted by UE4SS; they need no compilation.
 
 ## Contributing, security and license

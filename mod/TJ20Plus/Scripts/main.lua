@@ -1,5 +1,5 @@
 --[[
-  多人模组 / Multiplayer Mod — TJ20Plus v3.2.1
+  多人模组 / Multiplayer Mod — TJ20Plus v4.0.0
   Author: HunNingTuu (https://github.com/k694631546-sketch)
   Source: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod
   All Passengers Buckle Up Demo (Steam build 1.0.0-27472029)
@@ -13,6 +13,10 @@
     * Follow the Windows app theme, or switch between the Light and Dark glass themes.
     * Resize the entire panel and its text together from 20% to 300%, and drag
       the header to reposition it without losing access to the size slider.
+    * Page-based glass UI: Play / Saves / Look, so controls stay uncluttered.
+    * Integrated multi-slot progress saves (6 slots): create, load, overwrite and
+      delete from the Saves page. Loading keeps a .bak and a pre-load snapshot.
+      Saves store numeric run progress only; see README for exact scope.
 
   The bundled helper only changes two immediate constants in this game build's
   in-memory session-limit code after verifying both signatures. It never writes
@@ -29,9 +33,11 @@ local configPath = modRoot .. "config.txt"
 local ownLogPath = modRoot .. "TJ20Plus.log"
 
 -- Put the vendored ModMenu package first in the lookup path.
-package.path = scriptDir .. "lib\\?.lua;" .. scriptDir .. "lib\\?\\init.lua;" .. package.path
+package.path = scriptDir .. "?.lua;" .. scriptDir .. "lib\\?.lua;" .. scriptDir .. "lib\\?\\init.lua;" .. package.path
 
-local MOD_VERSION = "3.2.1"
+local MOD_VERSION = "4.0.0"
+local GAME_BUILD = "1.0.0-27472029"
+local SAVE_SLOT_COUNT = 6
 local MIN_LIMIT, MAX_LIMIT, DEFAULT_LIMIT = 6, 20, 20
 local DEFAULT_HOTKEY = "F3"
 local VALID_LANGUAGE_MODES = { auto = true, zh = true, en = true }
@@ -124,6 +130,13 @@ do
     if ok then AppleUI = mod else uiErr = tostring(mod) end
 end
 
+-- Pure-Lua, whitelist-based save store. It never executes save contents.
+local SaveManager, saveErr
+do
+    local ok, mod = pcall(require, "SaveManager")
+    if ok then SaveManager = mod else saveErr = tostring(mod) end
+end
+
 if not (AppleUI and AppleUI.IsSupportedHotkey and AppleUI.IsSupportedHotkey(stored.hotkey)) then
     stored.hotkey = DEFAULT_HOTKEY
 end
@@ -182,6 +195,7 @@ local state = {
     last_helper_msg = "",
     statusKey = "starting",
     statusLimit = nil,
+    save = { selected = 1, noticeKey = "saveNoticeDefault", noticeTone = "info", noticeArg = nil, confirm = nil },
 }
 
 if detectGameLanguage() ~= nil then state.detectedKnown = true end
@@ -197,6 +211,29 @@ local function resolveLanguage()
 end
 
 state.lang = resolveLanguage()
+
+local saveDir = modRoot .. "Saves"
+local saveReady = false
+if SaveManager then
+    local ok, initErr = pcall(SaveManager.Init, saveDir, function(dir)
+        local win = dir:gsub("/", "\\")
+        os.execute('cmd /c if not exist "' .. win .. '" mkdir "' .. win .. '" >nul 2>nul')
+    end)
+    if ok then
+        saveReady = true
+        log("save manager ready dir=" .. tostring(SaveManager.GetDir()))
+        local okList, list = pcall(SaveManager.List)
+        if okList and type(list) == "table" then
+            for _, info in ipairs(list) do
+                if info.valid then state.save.selected = info.id; break end
+            end
+        end
+    else
+        log("save manager init failed: " .. tostring(initErr))
+    end
+else
+    log("SaveManager failed to load: " .. tostring(saveErr))
+end
 
 -- ---------------------------------------------------------------------------
 -- Localized UI copy. The panel is rebuilt on language changes, so every visible
@@ -253,6 +290,48 @@ local LOCALES = {
         hotkeySpace = "空格",
         hintSaved = "拖动顶部可移动 · 设置会自动保存并生效。",
         hintHotkey = "点击“修改快捷键”后直接按下新按键，新快捷键立即生效。",
+        tabMultiplayer = "联机",
+        tabSaves = "存档",
+        tabAppearance = "外观",
+        quickHeading = "快捷调整",
+        savesHeading = "进度存档",
+        savesSub = "把当前进度存入存档槽。读取前会自动备份当前进度。",
+        saveNoticeDefault = "选择存档后，可新建、读取、覆盖或删除。",
+        saveNoticeNotInLounge = "请先进入机组休息室（候机厅）；飞行中不能保存或读取。",
+        saveNoticeNoSave = "存档模块尚未加载，请检查安装日志。",
+        saveNoticeSelected = "已选择存档 %d。",
+        saveNoticeSaved = "已新建存档 %d。",
+        saveNoticeOverwritten = "已覆盖存档 %d，旧版本已备份为 .bak。",
+        saveNoticeLoaded = "已读取存档 %d，当前进度已更新。",
+        saveNoticeDeleted = "已删除存档 %d，备份仍保留为 .bak。",
+        saveNoticeConfirmLoad = "再次点击“确认读取”将用存档 %d 替换当前进度。",
+        saveNoticeConfirmOverwrite = "再次点击“确认覆盖”将覆盖存档 %d（旧版本会备份）。",
+        saveNoticeConfirmDelete = "再次点击“确认删除”将删除存档 %d。",
+        saveNoticeCancelled = "已取消。",
+        saveNoticeEmpty = "该存档槽为空。",
+        saveNoticeInvalid = "该存档损坏或版本不兼容，无法读取。",
+        saveNoticeFull = "6 个存档槽已满，请先覆盖或删除一个旧存档。",
+        saveNoticeNoSnapshot = "无法读取当前进度，请稍后再试。",
+        saveNoticeApplyFail = "读取失败：部分字段校验不一致，已恢复原状态。请查看日志。",
+        saveNoticeGuardFail = "无法备份当前进度，已取消读取。",
+        saveNoticeWriteFail = "写入存档失败，请检查模组日志。",
+        saveSlotLabel = "存档 %d",
+        saveNewLabel = "新建存档",
+        saveLoadLabel = "读取",
+        saveLoadConfirm = "确认读取",
+        saveOverwriteLabel = "覆盖",
+        saveOverwriteConfirm = "确认覆盖",
+        saveDeleteLabel = "删除",
+        saveDeleteConfirm = "确认删除",
+        saveSlotTitleFmt = "%s · 第 %d 天",
+        saveSlotLineFmt = "$%s · 剩余航班 %d",
+        saveSlotMetaFmt = "升级 %d · 救援 %d · $%s / $%s",
+        saveSlotEmptyTitle = "%s · 空存档",
+        saveSlotEmptyLine = "点击“新建存档”把当前进度保存在这里。",
+        saveSlotCorruptTitle = "%s · 已损坏",
+        saveSlotCorruptLine = "无法读取；可覆盖为新存档或删除。",
+        saveTimeFmt = "保存于 %s",
+        savesHint = "仅保存进度数值；不含合同列表、局内场景或角色位置。读取前请处于机组休息室。",
     },
     en = {
         title = "Multiplayer Mod",
@@ -304,6 +383,48 @@ local LOCALES = {
         hotkeySpace = "Space",
         hintSaved = "Drag top to move · Settings save and apply automatically.",
         hintHotkey = "Click “Change shortcut”, then press the new key. It takes effect immediately.",
+        tabMultiplayer = "Play",
+        tabSaves = "Saves",
+        tabAppearance = "Look",
+        quickHeading = "Quick controls",
+        savesHeading = "Progress saves",
+        savesSub = "Store the current run in a slot. Loading first backs up the current run.",
+        saveNoticeDefault = "Select a slot to create, load, overwrite or delete a save.",
+        saveNoticeNotInLounge = "Enter the crew lounge first. Saving and loading are unavailable in flight.",
+        saveNoticeNoSave = "The save module did not load. Check the mod log.",
+        saveNoticeSelected = "Slot %d selected.",
+        saveNoticeSaved = "Created save in slot %d.",
+        saveNoticeOverwritten = "Overwrote slot %d. The previous version was kept as .bak.",
+        saveNoticeLoaded = "Loaded save %d. Current progress updated.",
+        saveNoticeDeleted = "Deleted slot %d. Its .bak backup is kept.",
+        saveNoticeConfirmLoad = "Click “Confirm load” again to replace the current run with slot %d.",
+        saveNoticeConfirmOverwrite = "Click “Confirm overwrite” again to overwrite slot %d (old version becomes .bak).",
+        saveNoticeConfirmDelete = "Click “Confirm delete” again to delete slot %d.",
+        saveNoticeCancelled = "Cancelled.",
+        saveNoticeEmpty = "This slot is empty.",
+        saveNoticeInvalid = "This save is corrupt or incompatible.",
+        saveNoticeFull = "All 6 slots are full. Overwrite or delete a save first.",
+        saveNoticeNoSnapshot = "Could not read the current progress. Please try again.",
+        saveNoticeApplyFail = "Load failed: verification failed. Previous values were restored; see the log.",
+        saveNoticeGuardFail = "Could not back up the current progress, so loading was cancelled.",
+        saveNoticeWriteFail = "Could not write the save. Check the mod log.",
+        saveSlotLabel = "Save %d",
+        saveNewLabel = "New save",
+        saveLoadLabel = "Load",
+        saveLoadConfirm = "Confirm load",
+        saveOverwriteLabel = "Overwrite",
+        saveOverwriteConfirm = "Confirm overwrite",
+        saveDeleteLabel = "Delete",
+        saveDeleteConfirm = "Confirm delete",
+        saveSlotTitleFmt = "%s · Day %d",
+        saveSlotLineFmt = "$%s · %d flights left",
+        saveSlotMetaFmt = "Upg %d · Rescue %d · $%s / $%s",
+        saveSlotEmptyTitle = "%s · Empty",
+        saveSlotEmptyLine = "Use “New save” to store your current run here.",
+        saveSlotCorruptTitle = "%s · Damaged",
+        saveSlotCorruptLine = "Cannot load. Overwrite it or delete it.",
+        saveTimeFmt = "Saved %s",
+        savesHint = "Numeric progress only: contract list, world and character position are not included. Be in the crew lounge before loading.",
     },
 }
 
@@ -510,10 +631,229 @@ local function hotkeyHintText(S)
     return S.hintHotkey
 end
 
+
+-- ---------------------------------------------------------------------------
+-- Progress saves: capture/apply the scalar run progress of TJGameState.
+-- The whitelist deliberately excludes arrays, world actors and player position.
+-- Saves are only created/applied while the game reports bStaging == true (crew
+-- lounge). Every mutation is read back and rolled back if verification fails.
+-- ---------------------------------------------------------------------------
+local SAVE_FIELDS = {
+    { key = "money", prop = "Money" },
+    { key = "upgrades", prop = "Upgrades" },
+    { key = "rescue_lines", prop = "RescueLines" },
+    { key = "quota", prop = "Quota" },
+    { key = "quota_earned", prop = "QuotaEarned" },
+    { key = "flights_left", prop = "FlightsLeft" },
+    { key = "cycle", prop = "Cycle" },
+    { key = "day", prop = "Day" },
+    { key = "here_biome", prop = "HereBiome" },
+    { key = "here_sky", prop = "HereSky" },
+    { key = "day_sky", prop = "DaySky" },
+    { key = "selected_contract", prop = "SelectedContract" },
+    { key = "fired", prop = "bFired", boolean = true },
+}
+
+local function displayInt(n)
+    n = math.floor(tonumber(n) or 0)
+    local negative = n < 0
+    n = math.abs(n)
+    local s = tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+    if negative then return "-" .. s end
+    return s
+end
+
+local function normalizeSaveValue(v, field)
+    if field.boolean then
+        if type(v) == "boolean" then return v and 1 or 0 end
+        if type(v) == "number" and v == v then return (v ~= 0) and 1 or 0 end
+        return nil
+    end
+    if type(v) ~= "number" or v ~= v then return nil end
+    return math.floor(v + 0.5)
+end
+
+local function getSaveGame()
+    if not SaveManager then return nil, "no_save" end
+    local ok, gs = pcall(FindFirstOf, "TJGameState")
+    if not ok or not gs then return nil, "not_lounge" end
+    local okStage, staging = pcall(function() return gs:GetPropertyValue("bStaging") end)
+    if not (okStage and staging == true) then return nil, "not_lounge" end
+    return gs, "ok"
+end
+
+local function captureRunSnapshot()
+    if not SaveManager then return nil, "no_save" end
+    local gs, reason = getSaveGame()
+    if not gs then return nil, reason end
+    local snapshot = {}
+    for _, field in ipairs(SAVE_FIELDS) do
+        local ok, value = pcall(function() return gs:GetPropertyValue(field.prop) end)
+        local normalized = ok and normalizeSaveValue(value, field) or nil
+        if normalized == nil then return nil, "capture_fail" end
+        snapshot[field.key] = normalized
+    end
+    return snapshot, "ok"
+end
+
+local function rollbackSaveFields(gs, changed)
+    for i = #changed, 1, -1 do
+        local item = changed[i]
+        local ok, err = pcall(function() gs:SetPropertyValue(item.field.prop, item.value) end)
+        if not ok then log("save load rollback failed for " .. tostring(item.field.prop) .. ": " .. tostring(err)) end
+    end
+end
+
+local function applyRunSnapshot(gs, snapshot)
+    local original, changed = {}, {}
+    for _, field in ipairs(SAVE_FIELDS) do
+        local ok, value = pcall(function() return gs:GetPropertyValue(field.prop) end)
+        local current = ok and normalizeSaveValue(value, field) or nil
+        if current == nil then
+            rollbackSaveFields(gs, changed)
+            return false, "read " .. field.prop
+        end
+        original[field.key] = value
+        local target = normalizeSaveValue(snapshot[field.key], field)
+        if target == nil then
+            rollbackSaveFields(gs, changed)
+            return false, "snapshot missing " .. field.prop
+        end
+        if current ~= target then
+            local desired
+            if field.boolean then desired = (target ~= 0) else desired = target end
+            local wok, werr = pcall(function() gs:SetPropertyValue(field.prop, desired) end)
+            if not wok then
+                rollbackSaveFields(gs, changed)
+                return false, "write " .. field.prop .. ": " .. tostring(werr)
+            end
+            changed[#changed + 1] = { field = field, value = value }
+        end
+    end
+    local bad = {}
+    for _, field in ipairs(SAVE_FIELDS) do
+        local ok, value = pcall(function() return gs:GetPropertyValue(field.prop) end)
+        local current = ok and normalizeSaveValue(value, field) or nil
+        local target = normalizeSaveValue(snapshot[field.key], field)
+        if current == nil or target == nil or current ~= target then bad[#bad + 1] = field.prop end
+    end
+    if #bad > 0 then
+        rollbackSaveFields(gs, changed)
+        return false, "verify " .. table.concat(bad, ",")
+    end
+    return true
+end
+
+local function findSaveInfo(id)
+    if not SaveManager then return nil end
+    local ok, list = pcall(SaveManager.List)
+    if not ok or type(list) ~= "table" then return nil end
+    for _, info in ipairs(list) do
+        if info.id == id then return info end
+    end
+    return nil
+end
+
+local function setSaveNotice(key, tone, arg)
+    state.save.noticeKey = key
+    state.save.noticeTone = tone or "info"
+    state.save.noticeArg = arg
+end
+
+local function resetSaveConfirm()
+    state.save.confirm = nil
+    if state.save.noticeKey == "saveNoticeConfirmLoad" or state.save.noticeKey == "saveNoticeConfirmOverwrite"
+        or state.save.noticeKey == "saveNoticeConfirmDelete" then
+        state.save.noticeKey = "saveNoticeDefault"
+        state.save.noticeTone = "info"
+        state.save.noticeArg = nil
+    end
+end
+
+local function saveUnavailableNotice(S, reason)
+    if reason == "no_save" then return S.saveNoticeNoSave, "warning" end
+    return S.saveNoticeNotInLounge, "warning"
+end
+
+local function buildSaveView(S)
+    local byId = {}
+    if SaveManager then
+        local ok, list = pcall(SaveManager.List)
+        if ok and type(list) == "table" then
+            for _, info in ipairs(list) do byId[info.id] = info end
+        end
+    end
+    local selected = math.floor(tonumber(state.save.selected) or 1)
+    if selected < 1 or selected > SAVE_SLOT_COUNT then selected = 1 end
+    state.save.selected = selected
+    local selectedInfo = byId[selected]
+    local _, reason = getSaveGame()
+    local canEdit = (reason == "ok")
+    local freeSlot = SaveManager and SaveManager.NextFreeSlot() or nil
+    local enabled = {
+        new = (canEdit and freeSlot ~= nil),
+        load = (canEdit and selectedInfo ~= nil and selectedInfo.valid == true),
+        overwrite = (canEdit and selectedInfo ~= nil),
+        delete = (selectedInfo ~= nil),
+    }
+    local labels = { new = S.saveNewLabel, load = S.saveLoadLabel, overwrite = S.saveOverwriteLabel, delete = S.saveDeleteLabel }
+    local confirm = state.save.confirm
+    if confirm and confirm.slot == selected then
+        if confirm.action == "load" then labels.load = S.saveLoadConfirm end
+        if confirm.action == "overwrite" then labels.overwrite = S.saveOverwriteConfirm end
+        if confirm.action == "delete" then labels.delete = S.saveDeleteConfirm end
+    end
+
+    local notice, tone
+    if state.save.noticeKey == "saveNoticeDefault" then
+        if reason == "no_save" then notice, tone = S.saveNoticeNoSave, "warning"
+        elseif reason == "not_lounge" then notice, tone = S.saveNoticeNotInLounge, "info"
+        elseif freeSlot == nil then notice, tone = S.saveNoticeFull, "warning"
+        else notice, tone = S.saveNoticeDefault, "info" end
+    else
+        local template = S[state.save.noticeKey] or S.saveNoticeDefault
+        if state.save.noticeArg ~= nil then
+            local okFmt, text = pcall(string.format, template, state.save.noticeArg)
+            notice = okFmt and text or template
+        else
+            notice = template
+        end
+        tone = state.save.noticeTone or "info"
+    end
+
+    local slots = {}
+    for id = 1, SAVE_SLOT_COUNT do
+        local info = byId[id]
+        local slotName = string.format(S.saveSlotLabel, id)
+        if not info then
+            slots[id] = {
+                title = string.format(S.saveSlotEmptyTitle, slotName),
+                line = S.saveSlotEmptyLine, meta = "", time = "",
+            }
+        elseif not info.valid then
+            slots[id] = {
+                title = string.format(S.saveSlotCorruptTitle, slotName),
+                line = S.saveSlotCorruptLine, meta = "", time = "",
+            }
+        else
+            local snap = info.snapshot
+            slots[id] = {
+                title = string.format(S.saveSlotTitleFmt, slotName, math.floor(tonumber(snap.day) or 0)),
+                line = string.format(S.saveSlotLineFmt, displayInt(snap.money), math.floor(tonumber(snap.flights_left) or 0)),
+                meta = string.format(S.saveSlotMetaFmt, math.floor(tonumber(snap.upgrades) or 0),
+                    math.floor(tonumber(snap.rescue_lines) or 0), displayInt(snap.quota_earned), displayInt(snap.quota)),
+                time = string.format(S.saveTimeFmt, os.date("%Y-%m-%d %H:%M", math.floor(tonumber(info.updated) or 0))),
+            }
+        end
+    end
+    return { slots = slots, enabled = enabled, labels = labels, notice = notice, tone = tone }
+end
+
 local function updateUiTexts()
     if not (uiReady and AppleUI) then return end
     local S = LOCALES[state.lang]
     local ok, err = pcall(function()
+        local sv = buildSaveView(S)
         AppleUI.Refresh({
             lang = state.lang,
             themeMode = state.themeMode,
@@ -551,6 +891,19 @@ local function updateUiTexts()
             hotkeyHint = hotkeyHintText(S),
             footer = S.hintSaved,
             versionText = "TJ20Plus · v" .. MOD_VERSION,
+            tabMultiplayer = S.tabMultiplayer,
+            tabSaves = S.tabSaves,
+            tabAppearance = S.tabAppearance,
+            quickHeading = S.quickHeading,
+            savesHeading = S.savesHeading,
+            savesSub = S.savesSub,
+            savesHint = S.savesHint,
+            saveNotice = sv.notice,
+            saveNoticeTone = sv.tone,
+            saveSelected = state.save.selected,
+            saveEnabled = sv.enabled,
+            saveLabels = sv.labels,
+            saveSlots = sv.slots,
         })
     end)
     if not ok then log("UI refresh failed: " .. tostring(err)) end
@@ -678,6 +1031,181 @@ local function cycleThemeMode()
     setThemeMode(nextMode)
 end
 
+
+-- ---------------------------------------------------------------------------
+-- Save page callbacks. New is immediate; Load, Overwrite and Delete require a
+-- second click on the same selected slot (button label switches to "Confirm …").
+-- Any page change, slot change, Close or F3 resets a pending confirmation.
+-- ---------------------------------------------------------------------------
+local function onSavePageChanged(pageId)
+    if pageId ~= "saves" then resetSaveConfirm() end
+end
+
+local function onSaveSelect(slotId)
+    slotId = math.floor(tonumber(slotId) or 0)
+    if slotId < 1 or slotId > SAVE_SLOT_COUNT then return end
+    state.save.selected = slotId
+    state.save.confirm = nil
+    setSaveNotice("saveNoticeSelected", "info", slotId)
+    updateUiTexts()
+end
+
+local function onSaveAction(action)
+    if not (action == "new" or action == "load" or action == "overwrite" or action == "delete") then return end
+    local S = LOCALES[state.lang]
+    local selected = state.save.selected
+    if not SaveManager then
+        state.save.confirm = nil
+        setSaveNotice("saveNoticeNoSave", "danger", nil)
+        updateUiTexts()
+        return
+    end
+
+    if action == "delete" then
+        local info = findSaveInfo(selected)
+        if not info then
+            state.save.confirm = nil
+            setSaveNotice("saveNoticeEmpty", "warning", nil)
+            updateUiTexts()
+            return
+        end
+        local confirm = state.save.confirm
+        if not (confirm and confirm.action == "delete" and confirm.slot == selected) then
+            state.save.confirm = { action = "delete", slot = selected }
+            setSaveNotice("saveNoticeConfirmDelete", "warning", selected)
+            updateUiTexts()
+            return
+        end
+        local okDel, errDel = SaveManager.Delete(selected)
+        state.save.confirm = nil
+        if okDel then
+            setSaveNotice("saveNoticeDeleted", "success", selected)
+            log("save deleted slot=" .. tostring(selected))
+        else
+            setSaveNotice("saveNoticeWriteFail", "danger", nil)
+            log("save delete failed slot=" .. tostring(selected) .. " err=" .. tostring(errDel))
+        end
+        updateUiTexts()
+        return
+    end
+
+    local gs, reason = getSaveGame()
+    if not gs then
+        state.save.confirm = nil
+        local notice, tone = saveUnavailableNotice(S, reason)
+        local key = (reason == "no_save") and "saveNoticeNoSave" or "saveNoticeNotInLounge"
+        setSaveNotice(key, tone, nil)
+        updateUiTexts()
+        return
+    end
+
+    if action == "new" then
+        state.save.confirm = nil
+        local snapshot, captureReason = captureRunSnapshot()
+        if not snapshot then
+            local key = (captureReason == "no_save") and "saveNoticeNoSave" or "saveNoticeNoSnapshot"
+            setSaveNotice(key, "warning", nil)
+            log("save create aborted: " .. tostring(captureReason))
+            updateUiTexts()
+            return
+        end
+        local id, metaOrErr = SaveManager.Create(snapshot, os.time(), GAME_BUILD, MOD_VERSION)
+        if not id then
+            local key = (metaOrErr == "all slots are full") and "saveNoticeFull" or "saveNoticeWriteFail"
+            setSaveNotice(key, "warning", nil)
+            log("save create failed err=" .. tostring(metaOrErr))
+        else
+            state.save.selected = id
+            setSaveNotice("saveNoticeSaved", "success", id)
+            log("save created slot=" .. tostring(id) .. " build=" .. GAME_BUILD .. " mod=" .. MOD_VERSION)
+        end
+        updateUiTexts()
+        return
+    end
+
+    local info = findSaveInfo(selected)
+    if not info then
+        state.save.confirm = nil
+        setSaveNotice("saveNoticeEmpty", "warning", nil)
+        updateUiTexts()
+        return
+    end
+    if action == "load" and not info.valid then
+        state.save.confirm = nil
+        setSaveNotice("saveNoticeInvalid", "danger", nil)
+        updateUiTexts()
+        return
+    end
+
+    local confirm = state.save.confirm
+    if not (confirm and confirm.action == action and confirm.slot == selected) then
+        state.save.confirm = { action = action, slot = selected }
+        setSaveNotice(action == "load" and "saveNoticeConfirmLoad" or "saveNoticeConfirmOverwrite", "warning", selected)
+        updateUiTexts()
+        return
+    end
+
+    if action == "overwrite" then
+        local snapshot, captureReason = captureRunSnapshot()
+        if not snapshot then
+            state.save.confirm = nil
+            local key = (captureReason == "no_save") and "saveNoticeNoSave" or "saveNoticeNoSnapshot"
+            setSaveNotice(key, "warning", nil)
+            log("save overwrite aborted: " .. tostring(captureReason))
+            updateUiTexts()
+            return
+        end
+        local meta, err = SaveManager.Overwrite(selected, snapshot, os.time(), GAME_BUILD, MOD_VERSION, info)
+        state.save.confirm = nil
+        if meta then
+            setSaveNotice("saveNoticeOverwritten", "success", selected)
+            log("save overwritten slot=" .. tostring(selected))
+        else
+            setSaveNotice("saveNoticeWriteFail", "danger", nil)
+            log("save overwrite failed slot=" .. tostring(selected) .. " err=" .. tostring(err))
+        end
+        updateUiTexts()
+        return
+    end
+
+    -- action == "load": snapshot the current run, write before-load.tjsave and
+    -- only then mutate whitelisted fields. Failure paths leave a clear notice.
+    local snapshot, infoOrErr = SaveManager.Get(selected)
+    if not snapshot then
+        state.save.confirm = nil
+        setSaveNotice("saveNoticeInvalid", "danger", nil)
+        log("save read failed slot=" .. tostring(selected) .. " err=" .. tostring(infoOrErr))
+        updateUiTexts()
+        return
+    end
+    local current, currentReason = captureRunSnapshot()
+    if not current then
+        state.save.confirm = nil
+        setSaveNotice(currentReason == "no_save" and "saveNoticeNoSave" or "saveNoticeNoSnapshot", "warning", nil)
+        log("save load aborted before guard: " .. tostring(currentReason))
+        updateUiTexts()
+        return
+    end
+    local guardOk, guardErr = SaveManager.WriteGuard(current, os.time(), GAME_BUILD, MOD_VERSION)
+    if not guardOk then
+        state.save.confirm = nil
+        setSaveNotice("saveNoticeGuardFail", "danger", nil)
+        log("save load aborted: guard write failed: " .. tostring(guardErr))
+        updateUiTexts()
+        return
+    end
+    local okApply, applyErr = applyRunSnapshot(gs, snapshot)
+    state.save.confirm = nil
+    if okApply then
+        setSaveNotice("saveNoticeLoaded", "success", selected)
+        log("save loaded slot=" .. tostring(selected) .. " guard=before-load.tjsave")
+    else
+        setSaveNotice("saveNoticeApplyFail", "danger", nil)
+        log("save load apply failed slot=" .. tostring(selected) .. " err=" .. tostring(applyErr))
+    end
+    updateUiTexts()
+end
+
 local function initUi()
     if not AppleUI then
         log("AppleUI failed to load: " .. tostring(uiErr))
@@ -687,15 +1215,25 @@ local function initUi()
         AppleUI.Init({
             hotkey = state.hotkey,
             uiScale = state.uiScale,
+            page = "multiplayer",
             log = log,
+            onPageChanged = function(pageId)
+                onSavePageChanged(pageId)
+                log("UI page=" .. tostring(pageId))
+                updateUiTexts()
+            end,
+            onSaveSelect = onSaveSelect,
+            onSaveAction = onSaveAction,
             onOpen = function()
                 if state.capturing then cancelCapture(false) end
                 state.hotkeyNotice = nil
+                resetSaveConfirm()
                 updateUiTexts()
             end,
             onClose = function()
                 if state.capturing then cancelCapture(false) end
                 state.hotkeyNotice = nil
+                resetSaveConfirm()
             end,
             onApply = function(rawText)
                 if applyLimitFromUi(rawText) then

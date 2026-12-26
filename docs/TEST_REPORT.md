@@ -1,6 +1,6 @@
-# TJ20Plus v3.2.1 测试报告（含 v3.2.0 / v3.1.0 / v3.0.0 / v2.0.0 历史实测记录）
+# TJ20Plus v4.0.0 测试报告（含 v3.2.1 / v3.2.0 / v3.1.0 / v3.0.0 / v2.0.0 历史实测记录）
 
-测试日期：2026-12-26（Asia/Singapore，UTC+8）  
+测试日期：2026-12-26 至 2026-12-27（Asia/Singapore，UTC+8）  
 环境：Windows x64；Steam 正版 **ALL PASSENGERS BUCKLE UP Demo**，AppID `5734740`，游戏构建 **v1.0.0-27472029**  
 游戏目录：`E:\steam\steamapps\common\ALL PASSENGERS BUCKLE UP Demo`
 
@@ -11,7 +11,28 @@
 | 原版 `TrashJet-Win64-Shipping.exe`（未修改磁盘文件） | `02EFD8BA20A441A63B78250D552BBC270397A8C71C5A9C895247319E8D5F0406` |
 | 官方 `UE4SS_v4.0.0.zip` | `251AD0D1381A241750E036F5918CBF2B5D7EC58EBC608CB2DD09D459D0C81E45` |
 | `TJ20Helper.exe`（最终源码重建，随开源发布包） | `7AE9DFDEC5C03081C86CFCCA343266AF0B0F88D4A92D77A819CCE93F51B6F8A5` |
-| 最终 `TJ20Plus-v3.2.1.zip` | 见发布目录 `dist/` 同名 `.sha256` 文件及最终回复 |
+| 最终 `TJ20Plus-v4.0.0.zip` | 见发布目录 `dist/` 同名 `.sha256` 文件及最终回复 |
+| `SaveManager.lua`（v4.0.0） | `a97a8ff4bc2b9053da76e45941c8db13649403e00226266857a9b66528e3877c` |
+| `main.lua`（v4.0.0） | `99ce0e5690b5a1bea556518f56d42913242486c71404951fe0b52a738623c104` |
+| `AppleUI.lua`（v4.0.0） | `076e2028706bb82e8a132a8de29d4397d20025c28c66c92bbce99dc8fb3639b5` |
+
+## 0-Z. v4.0.0 存档管理器与三栏 UI 测试（2026-12-27；离线自动化，非实机）
+
+> **范围说明：** 用户明确要求在正常游玩期间不要打扰。因此 v4.0.0 开发全程**没有重启、停止、注入、附加到正在运行的游戏进程，也没有发送游戏内输入**；仅将新脚本文件复制到磁盘安装目录（运行中的旧进程继续使用其已加载的代码，未受影响，下次自行重启才会加载 v4）。下面全部为离线验证；v4 的实机像素、鼠标点击与游戏内存档效果**尚未**在真实游戏里确认，报告不把它们算作 PASS。
+
+| 编号 | 项目 | 结果 | 证据 / 说明 |
+|---|---|---|---|
+| V4-1 | Lua 5.4 语法解析：`main.lua`、`AppleUI.lua`、`SaveManager.lua`、`ModMenu/core/input.lua` | **PASS（离线）** | 使用 `luaparser`（Python）解析修改后的全部 Lua 文件，无语法错误；`main.lua` 56,140 bytes、`AppleUI.lua` 76,116 bytes、`SaveManager.lua` 10,963 bytes。 |
+| V4-2 | `SaveManager.lua` 真实文件系统单元测试 | **PASS（离线）** | 运行 `python tests/test_savemanager.py`（需 `lupa`）：输出 `savemanager tests OK`。覆盖 6 槽位上限、空槽/满槽、中间槽位复用（新建→删除 2→新建回 2）、`Overwrite` 保留 created 并写 `.bak`、`before-load.tjsave` 保护、非法数值/缺失字段拒绝且原文件不变、删除保留 `.bak`、损坏槽检测并允许覆盖、可选 host 统计默认 0。测试只在 `C:/Users/Public/TJ20Plus-test-saves` 下写临时文件。 |
+| V4-3 | `main.lua` + `SaveManager.lua` 离线集成（模拟游戏对象/定时器/文件系统） | **PASS（离线）** | 运行 `python tests/test_main_saves.py`：输出 `MAIN_SAVE_HARNESS_OK 34 views; 2 exec calls`。覆盖休息室/飞行/主菜单的可保存状态、六槽视图生成、中文/英文/自动语言切换、新建、第一次确认不执行、第二次确认读取与覆盖、覆盖与读取前备份、读取失败自动回滚（模拟写 `Quota` 失败）、满槽保护、损坏槽、两段式删除、切槽取消确认等。 |
+| V4-4 | 真实 `main.lua` + 真实 `AppleUI.lua` + 真实 `SaveManager.lua` 在记录式 UMG 引擎桩中加载 | **PASS（离线模拟）** | 运行 `python tests/test_appleui_live_mock.py`：输出 `APPLEUI_LIVE_MOCK_OK objects=377` / `APPLEUI_LIVE_MOCK_LOG_OK`；实际日志 `built: 24 controls, 155 bindings`、`tabs ready`、`pages ready`，全程无 Lua 错误、绑定错误或回调错误。三页 Canvas 构造、切换页、主题/语言/透明度刷新、F3 开关面板和存档页置灰逻辑在桩中跑通。**这是引擎桩，不是游戏内截图或实机操作。** |
+| V4-5 | 卸载前保留存档 | **PASS（离线，PowerShell 实跑）** | 对 `C:\Users\Public\TJ20Plus-uninstallsaves-test` 假游戏目录执行实际 `Uninstall.ps1 -GameDir`：首次两文件备份到 `TJ20Plus-Saves-backup`，第二次备份到带时间戳的子目录；模组目录与 `mods.txt` 条目被删除，`UE4SS.dll` 保留。输出 `UNINSTALL_SAVE_BACKUP_TEST_OK`。测试中仅把 `Get-Process` 替换为空返回以避开正在运行的真实游戏；没有停止或影响游戏。 |
+| V4-6 | PowerShell 源码语法解析（含更新后的 `Uninstall.ps1`、`tools/package.ps1`、CI YAML 的对应脚本变更） | **PASS（离线）** | `System.Management.Automation.Language.Parser` 解析仓库内所有 `*.ps1`，输出 `PS syntax OK`。 |
+| V4-7 | 正常游戏期间的进程隔离 | **PASS（约束遵守）** | v4 开发和测试只读仓库/生成离线临时目录与文档；未对运行中的 `TrashJet-Win64-Shipping.exe` 执行停止、重启、写内存或发送输入。v4 文件仅复制到磁盘安装目录，待用户下次自行重启才会由 UE4SS 加载。 |
+| V4-8 | v4.0.0 成品 ZIP 重新打包与结构校验 | **PASS（离线）** | `tools/package.ps1` 打包版本 `4.0.0`；Python `zipfile.testzip()` CRC 全通过，74 个文件条目；全部文本正常 UTF-8 解码且无 BOM；必需文件含 `SaveManager.lua`、新 `AppleUI.lua`/`main.lua`、更新后的中英 README、NOTICE、SHARING、TEST_REPORT、CHANGELOG、ARCHITECTURE、RELEASE_NOTES_v4.0.0、历史截图；ZIP 内 main/SaveManager/AppleUI 与仓库逐字节一致；无 `*.log`、`*.tmp`、测试钩子、嵌套 `lib/lib`，`tests/` 只随 GitHub 源码仓库发布、不打入用户安装 ZIP。最终 SHA-256 在 ZIP 外部的 `dist/TJ20Plus-v4.0.0.zip.sha256`、发布附件与最终回复中。 |
+| V4-9 | 真实游戏内 v4 三栏像素、点击存档页按钮、实际读档回游戏字段 | **未执行 / NOT VERIFIED** | 受“不要打扰我正常游戏”约束，本轮不重启、不附加正在运行的游戏。用户结束游戏后重启即可自动加载 v4；如游戏内出现任何问题请提供 `TJ20Plus.log` 再修复。 |
+
+---
 
 ## 0-A. v3.2.1 滑块拖拽反馈修复测试（2026-12-26，当前发布）
 

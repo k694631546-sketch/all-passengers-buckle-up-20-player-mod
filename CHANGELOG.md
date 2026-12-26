@@ -1,5 +1,22 @@
 # Changelog
 
+## 4.0.0 — 2026-12-27
+
+### Added / 新增
+- **六槽位存档管理器**：面板新增「存档 / Saves」页，可对 6 个槽位执行新建、读取、覆盖、删除；读取／覆盖／删除需连续两次确认，切槽、切页或关闭取消待确认；满槽禁止新建，损坏槽显示“已损坏”并可覆盖或删除。
+- `mod/TJ20Plus/Scripts/SaveManager.lua`：白名单保存 `Money`、`Upgrades`、`RescueLines`、`Quota`、`QuotaEarned`、`FlightsLeft`、`Cycle`、`Day`、`HereBiome`、`HereSky`、`DaySky`、`SelectedContract`、`bFired` 共 13 个数值进度字段；带格式版本、构建标记与字段校验；读取前写 `before-load.tjsave`，覆盖／删除前写 `slot-0N.tjsave.bak`；写入后逐项回读校验，失败回滚；仅在机组休息室可写读，主菜单或飞行中只允许删除旧槽位。不是完整关卡快照（不保存位置、乘客、行李、飞机姿态等），多人模式下仅建议主机独自在休息室使用。
+- **UI 三栏分区**：标题栏下方新增「联机 / 存档 / 外观 / Play / Saves / Appearance」标签页；标题栏的界面大小滑块、拖动与关闭在所有页保留；联机页保留人数上限与提示，外观页整合主题／语言／快捷键／玻璃透明度，存档页集中槽位卡片、新建、读取、覆盖、删除和反馈提示。
+- `Uninstall.ps1` 卸载前将非空模组存档复制到 `Mods\TJ20Plus-Saves-backup`（重名附时间戳），不随模组目录删除。
+- 文档同步：README（中/英）、ARCHITECTURE、NOTICE、SHARING、TEST_REPORT、RELEASE_NOTES_v4.0.0；版本号与打包/CI脚本更新到 4.0.0。
+
+### Verified / 验证（离线自动化，非实机）
+- Lua 语法检查通过；`SaveManager.lua` 受控文件系统测试 `savemanager tests OK`。
+- 真实 `main.lua`＋`SaveManager.lua`＋模拟游戏对象：34 个视图更新与回调通过，覆盖新建、二次确认读取、覆盖备份、满槽保护、两段式删除、损坏槽、休息室外保护与回滚、语言与定时器；`MAIN_SAVE_HARNESS_OK 34 views; 2 exec calls`。
+- 真实 `main.lua`＋真实 `AppleUI.lua`＋记录式 UMG 引擎桩：构建 377 个对象、24 个控件、155 个显示绑定；三页切换、主题／语言切换、Refresh、打开与关闭无 Lua／绑定／回调错误，`APPLEUI_LIVE_MOCK_OK objects=377`。
+- **未在本轮实机验证**：用户正在游玩，按“不要打扰正常游戏”仅更新磁盘文件，未重启或注入；真实游戏像素、鼠标点击存档按钮与游戏内读档需重启后确认，不把离线模拟写成实机通过。
+
+---
+
 ## 3.2.1 — 2026-12-26
 
 ### Fixed / 修复

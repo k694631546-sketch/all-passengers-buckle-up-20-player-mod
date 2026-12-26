@@ -24,6 +24,30 @@ try {
 
     $destMod = Join-Path $modsDir 'TJ20Plus'
     if (Test-Path -LiteralPath $destMod) {
+        # v4: keep the user's own mod save slots when uninstalling the mod.
+        $savesDir = Join-Path $destMod 'Saves'
+        $saveFiles = @()
+        if (Test-Path -LiteralPath $savesDir) {
+            $saveFiles = @(Get-ChildItem -LiteralPath $savesDir -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Length -gt 0 })
+        }
+        if ($saveFiles.Count -gt 0) {
+            $backupRoot = Join-Path $modsDir 'TJ20Plus-Saves-backup'
+            if (Test-Path -LiteralPath $backupRoot) {
+                $backupDir = Join-Path $backupRoot ('saves-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+                $suffix = 2
+                while (Test-Path -LiteralPath $backupDir) {
+                    $backupDir = Join-Path $backupRoot ('saves-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + "-$suffix")
+                    $suffix++
+                }
+            } else {
+                $backupDir = $backupRoot
+            }
+            New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
+            foreach ($sf in $saveFiles) {
+                Copy-Item -LiteralPath $sf.FullName -Destination (Join-Path $backupDir $sf.Name) -Force
+            }
+            Write-Host "Backed up $($saveFiles.Count) TJ20Plus save file(s) to $backupDir"
+        }
         Remove-Item -LiteralPath $destMod -Recurse -Force
         Write-Host "Removed TJ20Plus mod folder."
     } else {

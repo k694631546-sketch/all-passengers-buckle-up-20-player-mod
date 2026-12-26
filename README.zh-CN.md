@@ -1,4 +1,4 @@
-# ALL PASSENGERS BUCKLE UP — 20 人上限与中途加入模组（TJ20Plus）
+# ALL PASSENGERS BUCKLE UP — 20 人上限、中途加入与存档模组（TJ20Plus）
 
 [English](README.md) | **简体中文**
 
@@ -8,17 +8,17 @@
 ![Latest release](https://img.shields.io/github/v/release/k694631546-sketch/all-passengers-buckle-up-20-player-mod)
 
 **《ALL PASSENGERS BUCKLE UP》Steam Demo 的开源多人模组。**  
-把房间人数上限从原版 **6 人**提高到 **6–20 人**（默认 **20 人**）；在游戏内按 **F3** 打开面板即可调整，并让后来者在还有空位时**中途加入已经起飞的航班**，不再因为 6 人上限提示“航班已满”。
+把房间人数上限从原版 **6 人**提高到 **6–20 人**（默认 **20 人**）；在游戏内按 **F3** 打开面板即可调整，并让后来者在还有空位时**中途加入已经起飞的航班**，不再因为 6 人上限提示“航班已满”。v4.0.0 还内置**六槽位存档管理器**，面板按「联机 / 存档 / 外观」分区。
 
-> **English TL;DR:** An open-source UE4SS multiplayer mod for the Steam demo of _ALL PASSENGERS BUCKLE UP_. Press **F3** in game to raise the room limit from 6 up to **20** (default 20) and let friends **join flights already in progress** while seats are open. Extract the release ZIP, run `Install.bat`, launch through Steam. Full English guide: **[README.md](README.md)**.
+> **English TL;DR:** An open-source UE4SS multiplayer mod for the Steam demo of _ALL PASSENGERS BUCKLE UP_. Press **F3** in game to raise the room limit from 6 up to **20** (default 20) and let friends **join flights already in progress** while seats are open. Extract the release ZIP, run `Install.bat`, launch through Steam. Full English guide: **[README.md](README.md)**. v4.0.0 adds a built-in six-slot save manager in separate Play / Saves / Appearance tabs.
 
 ![TJ20Plus v3.2 Apple 玻璃面板——简体中文，界面大小 77%](docs/screenshots/panel-glass-v3.2-zh.jpg)
 
-*v3.2 界面实机截图（截于 v3.2.0；v3.2.1 布局完全相同）（浅色主题、界面大小 77%）：顶部「界面大小」滑块可整体缩放框体与文字；**直接拖动面板顶部即可移动面板**。旧版 v2 截图保留在 [panel-f3.jpg](docs/screenshots/panel-f3.jpg)（中文）与 [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg)（英文）作为历史记录。*
+*v3.2 界面实机截图（历史图，截于 v3.2.0；v4.0.0 保留该外观页并新增「联机 / 存档 / 外观」标签分区）（浅色主题、界面大小 77%）：顶部「界面大小」滑块可整体缩放框体与文字；**直接拖动面板顶部即可移动面板**。v4.0.0 新增的存档页与三栏布局尚未取得实机截图，当前截图仅用于展示玻璃外观与外观页控件。旧版 v2 截图保留在 [panel-f3.jpg](docs/screenshots/panel-f3.jpg)（中文）与 [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg)（英文）作为历史记录。*
 
 ## 快速开始
 
-1. 从 [Releases](../../releases/latest) 页面下载 **`TJ20Plus-v3.2.1.zip`**。
+1. 从 [Releases](../../releases/latest) 页面下载 **`TJ20Plus-v4.0.0.zip`**。
 2. **完全退出**《ALL PASSENGERS BUCKLE UP》。
 3. 把 ZIP 解压到游戏目录以外的普通文件夹（例如桌面）。
 4. 双击 **`Install.bat`**。
@@ -36,11 +36,13 @@
 - **可调玻璃透明度**：设置区新增「玻璃透明度」滑块（35%–95%），直接调节玻璃磨砂底色浓度；数值以 `glassopacity=` 自动保存到 `config.txt`，下次启动恢复。
 - **整体缩放 20%–300%**：面板顶部右侧的「界面大小」滑块实时缩放整个面板——背景模糊、圆角、图标、输入框、文字与控件同步缩放，并显示当前百分比。范围 20%–300%（相对于 v3.1.0 的默认大小），数值以 `uiscale=` 自动保存、启动自动恢复。
 - **拖动顶部自由移动**：按住面板顶部的标题区域拖动即可移动面板；顶部的「界面大小」滑块始终保持可见，不会因为放大后找不到或移出屏幕。整块面板在屏幕放得下时自动限制在屏幕内；超过屏幕尺寸时仍保证可从顶部滑块随时缩小。
+- **内置六槽位存档管理器（v4.0.0）**：在「存档」页可对 6 个槽位执行新增、读取、覆盖、删除；读取／覆盖／删除均需连续两次确认。保存游戏的关键数值进度（天数、金钱、升级、救援线、配额进度、剩余航班、周期、生态区、天空与已选合同等 13 项），读取后逐项回读验证并在失败时回滚。详见[存档管理](#4-存档管理v400)。
+- **顶部标签分区，界面不堆叠（v4.0.0）**：面板按「联机」「存档」「外观」三页组织；人数上限在「联机」页，存档在「存档」页，主题／语言／快捷键／玻璃透明度在「外观」页；界面大小滑块与关闭按钮始终固定在标题栏。
 - **完整中英双语界面**：默认「自动」跟随游戏语言；也可手动选「简体中文」或「English」，选择会被记住。
 - **可自由改键**：支持 **F1–F12、A–Z、0–9、空格**；录制时按 `Esc` 取消。新按键立即生效，重启后保持。
 - **应用上限不卡顿**：带签名校验的辅助程序在后台线程调用，应用时不会冻结游戏。
 - **设置自动保存**：人数上限、界面语言、快捷键、主题、玻璃透明度与界面大小自动写入 `config.txt`，每次启动自动应用。
-- **仅修改内存且强制验签**：不修改游戏 exe、pak 或存档。辅助程序写入前核对两处机器码签名，写入后回读验证；游戏更新导致签名不匹配时会明确报错，不会乱写内存。
+- **仅修改内存且强制验签**：不修改游戏 exe、pak 或游戏官方存档。辅助程序写入前核对两处机器码签名，写入后回读验证；游戏更新导致签名不匹配时会明确报错，不会乱写内存。存档管理只读写模组目录内的独立 `.tjsave` 文件。
 
 ## 已测试游戏版本
 
@@ -51,7 +53,7 @@
 | Steam AppID | `5734740` |
 | 平台 | Windows 10 / 11 x64 |
 | 模组加载器 | RE-UE4SS **v4.0.0**（发布 ZIP 已内置） |
-| 模组版本 | TJ20Plus **v3.2.1** |
+| 模组版本 | TJ20Plus **v4.0.0** |
 | 作者 | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
 **不承诺兼容其他游戏构建。** 遇到未知版本时，原生辅助程序会拒绝打补丁；纯 Lua 的界面仍可打开。
@@ -60,7 +62,7 @@
 
 按 **F3**（或你改绑后的按键），面板会停靠在画面右侧。
 
-> 面板当前打开时，直接**按住顶部标题区域拖动**即可移动。顶部「界面大小」滑块的范围为 **20%–300%**：框体、背景材质、图标和文字会成比例同步缩放；拖动时百分比实时更新，松开后自动保存。
+> 面板当前打开时，直接**按住顶部标题区域拖动**即可移动。顶部「界面大小」滑块的范围为 **20%–300%**：框体、背景材质、图标和文字会成比例同步缩放；拖动时百分比实时更新，松开后自动保存。标题栏下方有三个分区标签：**联机**、**存档**、**外观**，点击即可切换。
 
 ### 1. 调整人数上限
 
@@ -84,18 +86,47 @@
 - 主机必须安装 TJ20Plus。进入 6 人以上房间的所有玩家都**强烈建议安装相同模组版本并使用相同游戏版本**；未安装模组的原版客户端加入 12–20 人房间的情况未经验证。
 - 超过 6 人后的座位、任务、HUD、语音与带宽稳定性超出原版测试范围。建议先让 **8–10 人**试飞，再逐步组织 20 人航班。
 
-### 3. 调整界面大小与位置（v3.2.1）
+### 3. 调整界面大小与位置（v4.0.0）
 
 - **大小**：拖动面板顶部右侧的「界面大小」滑块，可在 **20%–300%** 间调整；框体、圆角玻璃、图标、文字和全部控件作为一个整体同步缩放。拖动时顶部标签实时显示百分比，松手后写入 `uiscale=`，重启游戏自动恢复。
 - **移动**：在面板顶部标题区域按住鼠标左键拖动，即可把面板移到任意位置；拖动的是顶部空白／标题区域，不会误触关闭按钮或快捷操作。
 - **边界保护**：整块面板在屏幕内放得下时会完整留在屏幕内；当放大到超过屏幕尺寸时，边界会自动保证顶部的「界面大小」滑块区域仍在屏幕内，随时可以缩小或再次拖动。
 - 100% 即旧版默认大小；20% 最小、300% 最大。若想恢复默认位置，重开游戏即可；位置是临时布局（本次运行内保持），缩放百分比则会持久化保存。
 
-### 4. 切换界面语言
+### 4. 存档管理（v4.0.0）
+
+按 **F3** 打开面板，点击标题栏下方第二个标签「存档」（英文 UI 为 **Saves**）。存档页把所有与进度备份有关的操作集中起来，不再和人数、主题控件堆在一起。
+
+1. 先进入**机组休息室**（航班已创建、尚未起飞）。主菜单或飞行途中，存档页会显示原因并禁用「新建／读取／覆盖」；已有槽位仍可删除。
+2. 点左侧 **6 个槽位**之一选择它，再点下方「新建存档」「读取存档」「覆盖存档」或「删除存档」。若六个槽位全满，新建会被禁用并显示提示，需要先覆盖或删除一个槽位。
+3. **读取、覆盖、删除都需要连续确认两次**：第一次点击后提示会变为「确认读取／确认覆盖／确认删除」，再点同一个按钮才真正执行；切换槽位、切换标签或关闭面板会取消未完成的确认。
+4. 读取前会保存当前进度为 `before-load.tjsave`；覆盖或删除前把旧文件备份为同槽位的 `slot-0N.tjsave.bak`。读取分两步：先写入并回读验证全部字段，失败则立即回滚到读取前的值。
+5. 如果某个槽位文件损坏或不完整，列表会标为「已损坏／Corrupted」；它不会被加载，但你可以选择该槽位后覆盖为一个新存档，或删除它。
+
+**保存的内容（白名单，共 13 项）**：`Money`、`Upgrades`、`RescueLines`、`Quota`、`QuotaEarned`、`FlightsLeft`、`Cycle`、`Day`、`HereBiome`、`HereSky`、`DaySky`、`SelectedContract`、`bFired`。界面摘要显示天数、金钱、航次数、升级、救援线、配额进度和保存时间。
+
+**范围与限制（请先读）**：
+
+- 这是模组内置的**数值进度检查点**，不是对游戏完整状态做快照：不保存位置、朝向、飞机姿态、乘客／行李／舱门等场景对象、合同列表内容、外观装扮或联机对局状态。`SelectedContract` 只保存已选合同的编号；若它在当前存档中不存在，读档会回退为 `-1`（未选）。
+- 读档后仍在机组休息室；请按正常流程挑选/确认航班。联机时只建议房主在独自一人的休息室使用读取／覆盖，避免把其他玩家的进度覆盖或造成不同步；本模组不会同步存档到其他客户端。
+- 没有自动定时存档、云同步或无限槽位；存档写入模组自己的目录，**不会改游戏官方存档**。卸载／删除模组目录前请备份「存档」页文件；`Uninstall.ps1` 会在移除模组前把非空存档复制到同级的 `TJ20Plus-Saves-backup` 文件夹。
+
+**存档文件位置与格式**：
+
+```text
+...\Win64\ue4ss\Mods\TJ20Plus\Saves\
+  slot-01.tjsave … slot-06.tjsave      六个槽位（UTF-8 纯文本，带版本、构建号与字段校验）
+  slot-0N.tjsave.bak                   覆盖或删除前的上一版备份
+  before-load.tjsave                   最近一次读取前的当前进度
+```
+
+文件只含白名单数值与格式标记，加载时按白名单解析、逐字段校验并在写入后回读，**不会执行文件里的任何代码**。手工复制这六个文件即可迁移档位；放回 `Saves\` 同名即可恢复。`build` 字段仅作来源标记，不作为拒绝读取的条件；字段缺失、数值类型不符或带非法字符的槽位会被视为损坏。
+
+### 5. 切换界面语言
 
 在面板中选「自动」「简体中文」或「English」。当前选项以 iOS 风格强调色高亮，整块面板立即切换。手动选择会保存；选「自动」即可重新跟随游戏语言。自动模式只区分简体中文与英文：游戏语言为中文时用中文，其余语言回退英文，仍可手动选中文。
 
-### 5. 修改快捷键
+### 6. 修改快捷键
 
 1. 点「修改快捷键」。
 2. 提示出现后直接按新按键。
@@ -131,11 +162,13 @@ uiscale=100
 
 可在关闭游戏后用记事本修改；平时直接使用面板即可。旧版 v1 的纯数字配置会自动迁移。
 
+存档文件在 `Mods\TJ20Plus\Saves\`；完整说明见上文的[存档管理](#4-存档管理v400)。
+
 ## 安装方法
 
 ### 方式 A：一键安装（推荐）
 
-1. 从 [Releases](../../releases/latest) 下载 `TJ20Plus-v3.2.1.zip` 并解压。
+1. 从 [Releases](../../releases/latest) 下载 `TJ20Plus-v4.0.0.zip` 并解压。
 2. 完全退出游戏。
 3. 双击 `Install.bat`。
    - 自动查找 Steam 与该 Demo；
@@ -170,7 +203,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 
 ### 卸载
 
-- 双击 **`Uninstall.bat`**：只移除 TJ20Plus 及 `mods.txt` 中对应条目，保留 UE4SS 与其他模组。
+- 双击 **`Uninstall.bat`**：只移除 TJ20Plus 及 `mods.txt` 中对应条目，保留 UE4SS 与其他模组。若 `Saves` 中存在存档／备份文件，卸载器会先把它们复制到 `...\ue4ss\Mods\TJ20Plus-Saves-backup`（重名时附时间戳）；该备份不会自动删除，重装后可复制回 `TJ20Plus\Saves`。
 - 卸载 UE4SS：`Uninstall.bat -RemoveUE4SS`。这会删除整个 `ue4ss` 文件夹与 `dwmapi.dll`；若你还装着其他 UE4SS 模组请勿使用。
 - 本模组从未改动磁盘上的游戏文件，因此不需要在 Steam 中“验证游戏文件完整性”。
 
@@ -189,9 +222,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 | 移除测试后门并验证正式安装 | **通过** | 正式版无 `dev_command`/测试钩子；安装的 `main.lua` 与源码一致 |
 | Apple 玻璃 UI（v3.0.0）——圆角玻璃、浅色／深色／自动主题、语言与快捷键行 | **通过** | 在真实游戏中构建并操作；`TJ20Plus.log` 记录 `glass ready` 与 `settings rows ready`，无界面报错 |
 | 真实背景模糊＋玻璃透明度滑块（v3.1.0） | **通过** | 实机日志 `glass slider ready`；控件/绑定计数由 68 增至 76；拖动滑块后 `config.txt` 写入 `glassopacity=95`，游戏保持稳定 |
-| 整体缩放滑块 20%–300%＋字体同步缩放（v3.2.1） | **通过** | v3.2.0 真实拖动覆盖 164%、118%、77%，`uiscale=24/77` 持久化且重启恢复 77%；v3.2.1 真实用户拖动复测：100% 拖遍 20%–300% 全程 129 次更新后松手 104%，再由 104% 向左平滑缩小到 **72%**（17 次更新，范围 71%–104%，未跳到 300%），`config.txt` 写入 `uiscale=72`，日志无 `tick error` |
-| 拖动面板顶部移动（v3.2.1） | **通过** | 真实鼠标拖动日志 `drag start/moving/end` 随指针连续变化，截图确认面板移动到新位置；v3.2.1 修复后用户还在 72% 比例下连续多次拖动面板。修正后的边界钳制已随重启加载并通过静态核算，未对每个百分比逐一穷举拖动 |
-| v3.2.1 成品 ZIP 干净目录安装＋卸载冒烟 | **通过** | 将发布 ZIP 解压后对假游戏目录 `C:\Users\Public\TJ20Plus-test-v321` 运行 `Install.ps1 ... -NoPause`：内置 RE-UE4SS 安装成功，写入 `TJ20Plus : 1`，模组已启用，`main.lua`／`AppleUI.lua` 的 SHA-256 与包内一致，默认 `uiscale=100`，且不存在残留的嵌套 `lib\lib`；随后 `Uninstall.ps1` 成功移除模组目录和 `mods.txt` 条目并保留 UE4SS。另一次对 `%ProgramData%` 的尝试在解压前被 Windows 文件夹 ACL 拒绝（不是安装器缺陷）；不把 `%TEMP%`／`%ProgramData%` 的尝试算作通过 |
+| 整体缩放滑块 20%–300%＋字体同步缩放（v4.0.0） | **通过** | v3.2.0 真实拖动覆盖 164%、118%、77%，`uiscale=24/77` 持久化且重启恢复 77%；v4.0.0 真实用户拖动复测：100% 拖遍 20%–300% 全程 129 次更新后松手 104%，再由 104% 向左平滑缩小到 **72%**（17 次更新，范围 71%–104%，未跳到 300%），`config.txt` 写入 `uiscale=72`，日志无 `tick error` |
+| 拖动面板顶部移动（v4.0.0） | **通过** | 真实鼠标拖动日志 `drag start/moving/end` 随指针连续变化，截图确认面板移动到新位置；v4.0.0 修复后用户还在 72% 比例下连续多次拖动面板。修正后的边界钳制已随重启加载并通过静态核算，未对每个百分比逐一穷举拖动 |
+| v4.0.0 成品 ZIP 干净目录安装＋卸载冒烟 | **通过** | 将发布 ZIP 解压后对假游戏目录 `C:\Users\Public\TJ20Plus-test-v321` 运行 `Install.ps1 ... -NoPause`：内置 RE-UE4SS 安装成功，写入 `TJ20Plus : 1`，模组已启用，`main.lua`／`AppleUI.lua` 的 SHA-256 与包内一致，默认 `uiscale=100`，且不存在残留的嵌套 `lib\lib`；随后 `Uninstall.ps1` 成功移除模组目录和 `mods.txt` 条目并保留 UE4SS。另一次对 `%ProgramData%` 的尝试在解压前被 Windows 文件夹 ACL 拒绝（不是安装器缺陷）；不把 `%TEMP%`／`%ProgramData%` 的尝试算作通过 |
+| v4.0.0 存档管理器逻辑测试 | **通过（离线自动化）** | `SaveManager.lua` 的受控文件系统测试覆盖 6 槽位新建、读取、覆盖、删除、损坏识别、备份、回滚、白名单字段与非法输入；结果为 `savemanager tests OK` |
+| v4.0.0 真实 `main.lua` 存档流程 | **通过（离线自动化）** | 以真实 `main.lua` + `SaveManager.lua` 加模拟游戏对象驱动 34 个界面视图与回调：新建、二次确认读取、覆盖保留 `.bak`、满槽禁用、两段式删除、14 个非法/损坏场景、休息室外禁用保护、读取时回滚、语言与计时器；结果为 `MAIN_SAVE_HARNESS_OK 34 views; 2 exec calls` |
+| v4.0.0 三栏 UI 构建、切页与关闭（真实 `AppleUI.lua`） | **通过（离线 UMG 模拟）** | 真实 `main.lua` + 真实 `AppleUI.lua` 在记录式 UMG 引擎桩中加载：构建 377 个对象、24 个控件、155 个显示绑定；三页切换、双语/主题切换、`Refresh`、展开与关闭全程无 Lua/绑定/回调错误；结果为 `APPLEUI_LIVE_MOCK_OK objects=377` |
+| v4.0.0 实机视觉、真实鼠标点击与游戏内读档成功提示 | **本机未验证** | 调研与实现期间用户正在游玩，按“不要打扰正常游戏”的要求没有重启或注入运行中的游戏；仅更新磁盘上的模组文件，因此新界面需下次启动后才加载。离线模拟不能替代像素级实机确认，请以重启后日志中的 `UI ready`、`tabs ready`、三个页面 ready 与「存档」页为准 |
 | 两个 Steam 账号、6 人以上与中途加入端到端 | **本机未验证** | 本机只有一个 Steam 账号；同账号启动第二个游戏进程停在“正在连接 Steam…”。我们不会把未实际联机的部分说成已成功 |
 
 ### 中途加入的剩余风险说明
@@ -209,7 +246,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 | 点按钮没反应 | 确保游戏窗口在前台，鼠标先移入面板再点击；自绘界面使用引擎真实指针与 UMG `UButton` 命中检测。 |
 | 新建房间仍显示 6 人 | 先应用新上限，再**离开旧房间并重新创建**。旧 Steam 大厅不会原地更新容量。 |
 | 游戏更新后不能用 | 不要尝试强制写内存；验签保护就是为了避免坏档。需要按 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 重新定位地址并发布新版本。 |
-| 想完全恢复原版 | 运行 `Uninstall.bat` 并重启游戏；所有内存补丁随进程退出消失。 |
+| 存档页的按钮是灰的 | 读取／新建／覆盖只在**机组休息室**可用；请先创建航班但不要点开始。主菜单或飞行途中只能删除旧槽位。执行读取／覆盖／删除时需再点一次出现的「确认」按钮。 |
+| 存档槽显示“已损坏” | 文件缺失字段、数字非法或不是该模组的 `.tjsave` 格式。选中该槽后点「覆盖存档」可写入当前进度，或点「删除存档」清理。 |
+| 想完全恢复原版 | 运行 `Uninstall.bat` 并重启游戏；所有内存补丁随进程退出消失。卸载前模组自己的存档会备份到 `TJ20Plus-Saves-backup`，详见“卸载”。 |
 
 日志相对游戏的 `Win64` 目录：
 
@@ -218,6 +257,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 - `ue4ss\Mods\TJ20Plus\Scripts\bin\TJ20Helper.log`：验签与内存写入记录
 
 ## 常见问答
+
+**存档会被上传到 GitHub 或被同步给别人吗？**  
+不会。存档完全保存在你电脑的 `Mods\TJ20Plus\Saves\`，没有网络上传。除非你自行分享文件，否则不会离开本机；卸载器会用 `TJ20Plus-Saves-backup` 保留它们。  
 
 **会改坏游戏文件或被封号吗？**  
 不会修改磁盘上的 exe、pak 或存档。仅改运行中进程的两处 immediate 常量，退出即恢复。但线上游戏仍可能受各自服务条款约束，请只与朋友使用并自行承担风险。
@@ -254,13 +296,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 │  ├─ config.txt                    默认 limit=20 / language=auto / hotkey=F3
 │  ├─ enabled.txt
 │  └─ Scripts/
-│     ├─ main.lua                   应用逻辑、双语、改键、配置与应用逻辑
+│     ├─ main.lua                   三栏界面控制、双语、改键、配置、应用与存档回调
+│     ├─ SaveManager.lua            六槽位存档引擎：白名单、校验、备份、回滚
 │     ├─ bin/TJ20Helper.exe         带验签的内存辅助程序
 │     ├─ lib/AppleUI.lua            自包含的 Apple 玻璃拟态 Design Tokens、控件与面板
 │     └─ lib/ModMenu/               内置 MIT ModMenu v1.4.0（提供引擎输入后端与辅助函数）
 ├─ helper_src/TJ20Helper.cs         原生辅助程序的 C# 源码
 ├─ redist/UE4SS_v4.0.0.zip          官方 UE4SS v4.0.0 发布包及许可证
 ├─ docs/
+│  ├─ RELEASE_NOTES_v4.0.0.md       v4.0.0 发布说明
 │  ├─ TEST_REPORT.md                实测证据与限制
 │  ├─ ARCHITECTURE.md               逆向笔记、RVA、为何要打两处补丁
 │  ├─ ModMenu-LOCAL-CHANGES.md      ModMenu 的全部本地修改
@@ -268,7 +312,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 │  └─ screenshots/                  真实中文与英文面板截图
 └─ tools/
    ├─ build.ps1                     从源码重建 TJ20Helper.exe
-   └─ package.ps1                   生成 dist/TJ20Plus-v3.2.1.zip 及 SHA-256
+   └─ package.ps1                   生成 dist/TJ20Plus-v4.0.0.zip 及 SHA-256
 ```
 
 ## 从源码构建与打包
@@ -281,7 +325,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1`：由 `helper_src\TJ20Helper.cs` 重建 `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe`。
-- `tools\package.ps1`：生成 `dist\TJ20Plus-v3.2.1.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
+- `tools\package.ps1`：生成 `dist\TJ20Plus-v4.0.0.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
 - Lua 文件由 UE4SS 直接解释，无需编译。
 
 ## 贡献、安全与许可

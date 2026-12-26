@@ -34,6 +34,7 @@ jobs:
           foreach ($file in $credits) {
               if (-not (Select-String -LiteralPath $file -Pattern 'HunNingTuu' -Quiet)) { throw "Missing author credit: $file" }
           }
+          if (-not (Test-Path 'mod/TJ20Plus/Scripts/SaveManager.lua')) { throw 'SaveManager.lua missing' }
           Write-Host 'Hygiene checks passed.'
 
       - name: Parse all PowerShell source files
@@ -62,10 +63,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           ./tools/package.ps1
-          $zip = Join-Path (Get-Location) 'dist/TJ20Plus-v3.2.1.zip'
+          $zip = Join-Path (Get-Location) 'dist/TJ20Plus-v4.0.0.zip'
           if (-not (Test-Path -LiteralPath $zip)) { throw 'Package was not created.' }
           $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  TJ20Plus-v3.2.1.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ASCII
+          "$hash  TJ20Plus-v4.0.0.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ASCII
           "ZIP_SHA256=$hash" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding UTF8
 
       - name: Smoke-test installer and uninstaller in a disposable game directory
@@ -84,8 +85,12 @@ jobs:
           $mod = Join-Path $bin 'ue4ss\Mods\TJ20Plus'
           if (-not (Test-Path -LiteralPath (Join-Path $mod 'Scripts\main.lua'))) { throw 'main.lua missing after install.' }
           if (-not (Test-Path -LiteralPath (Join-Path $mod 'Scripts\bin\TJ20Helper.exe'))) { throw 'helper missing after install.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $mod 'Scripts\SaveManager.lua'))) { throw 'SaveManager.lua missing after install.' }
           $modsTxt = [IO.File]::ReadAllText((Join-Path $bin 'ue4ss\Mods\mods.txt'))
           if ($modsTxt -notmatch '(?m)^\s*TJ20Plus\s*:\s*1\s*$') { throw 'TJ20Plus was not enabled in mods.txt.' }
+          $installed = Get-FileHash -LiteralPath (Join-Path $mod 'Scripts\SaveManager.lua') -Algorithm SHA256
+          $srcSave = Get-FileHash -LiteralPath './mod/TJ20Plus/Scripts/SaveManager.lua' -Algorithm SHA256
+          if ($installed.Hash -ne $srcSave.Hash) { throw 'Installed SaveManager.lua differs from source.' }
           $installed = Get-FileHash -LiteralPath (Join-Path $mod 'Scripts\main.lua') -Algorithm SHA256
           $source = Get-FileHash -LiteralPath './mod/TJ20Plus/Scripts/main.lua' -Algorithm SHA256
           if ($installed.Hash -ne $source.Hash) { throw 'Installed main.lua differs from source.' }
@@ -104,7 +109,7 @@ jobs:
         with:
           name: TJ20Plus-validation-build
           path: |
-            dist/TJ20Plus-v3.2.1.zip
-            dist/TJ20Plus-v3.2.1.zip.sha256
+            dist/TJ20Plus-v4.0.0.zip
+            dist/TJ20Plus-v4.0.0.zip.sha256
           if-no-files-found: error
           retention-days: 14

@@ -39,6 +39,13 @@ local S = {
     visualLeft = 0,
     visualTop = 0,
     dragging = false,
+    page = "multiplayer",
+    buildingPage = nil,
+    pageCanvases = {},
+    pages = { "multiplayer", "saves", "appearance" },
+    saveSelected = 1,
+    saveEnabled = {},
+    saveNoticeTone = "info",
 }
 
 ---------------------------------------------------------------------------
@@ -397,6 +404,7 @@ local function addHit(id, x, y, w, h, onClick, opts)
         pressedScale = opts.pressedScale or 1,
         released = true,
         clickable = opts.clickable ~= false,
+        page = opts.page or S.buildingPage,
     }
     S.controls[#S.controls + 1] = ctrl
     S.byId[id] = ctrl
@@ -428,7 +436,13 @@ local function pollControls()
     if (S.pollSerial % 4) == 1 then pcall(Input.BeginPoll, S.controls) end
     for i = 1, #S.controls do
         local ctrl = S.controls[i]
-        local enabled = (not ctrl.enabled) or ctrl.enabled()
+        local onActivePage = (not ctrl.page) or ctrl.page == S.page
+        if not onActivePage then
+            ctrl.hover = false
+            ctrl.down = false
+            ctrl.wasPressed = false
+        end
+        local enabled = onActivePage and ((not ctrl.enabled) or ctrl.enabled())
         local hover = enabled and Input.WidgetHovered(ctrl.widget) or false
         if hover ~= ctrl.hover then
             ctrl.hover = hover
@@ -443,7 +457,8 @@ local function pollControls()
     if Input.ConsumeMouseClick() then
         for i = #S.controls, 1, -1 do
             local ctrl = S.controls[i]
-            if ctrl.clickable and Input.WidgetHovered(ctrl.widget) and ((not ctrl.enabled) or ctrl.enabled()) then
+            if ctrl.clickable and ((not ctrl.page) or ctrl.page == S.page)
+                and Input.WidgetHovered(ctrl.widget) and ((not ctrl.enabled) or ctrl.enabled()) then
                 fireControl(ctrl)
                 break
             end
@@ -489,7 +504,7 @@ end
 
 local function pollGlassSlider(now)
     local gs = S.glassSlider
-    if not gs or not gs.slider then return end
+    if not gs or not gs.slider or S.page ~= "appearance" then return end
     local v = gs.value
     pcall(function() v = gs.slider:GetValue() end)
     v = tonumber(v)
@@ -764,6 +779,29 @@ local function enabledApply()
     return not (S.view and S.view.applying)
 end
 
+local SAVE_TONE_KEYS = { info = "accent", success = "success", warning = "warning", danger = "danger" }
+local function saveNoticePalette(T)
+    local keys = SAFE_PALETTE[SAVE_TONE_KEYS[S.saveNoticeTone or "info"] or "accent"]
+    return { bg = T[keys.bg], dot = T[keys.dot], text = T[keys.text] }
+end
+
+local function applyPage()
+    for id, canvas in pairs(S.pageCanvases or {}) do
+        pcall(function() canvas:SetVisibility(id == S.page and 0 or 1) end)
+    end
+    for i = 1, #S.controls do
+        local ctrl = S.controls[i]
+        if ctrl.page and ctrl.page ~= S.page then
+            ctrl.hover = false
+            ctrl.down = false
+            ctrl.wasPressed = false
+        end
+    end
+    if S.byId then
+        if S.byId.drag then S.byId.drag.hover = false end
+    end
+end
+
 local function build()
     if S.built then return end
     log("building UMG menu")
@@ -860,40 +898,42 @@ local function build()
     })
     log("header ready")
 
-    -- Quick action strip ---------------------------------------------------
-    local quick = {
-        { id = "reduce", glyph = "−", textKey = "quickReduce", onClick = function() M.AdjustInput(-1) end },
-        { id = "increase", glyph = "+", textKey = "quickIncrease", onClick = function() M.AdjustInput(1) end },
-        { id = "reset", glyph = "↺", textKey = "quickReset", onClick = function() M.RequestReset() end },
-        { id = "language", glyph = "文", textKey = "quickLanguage", onClick = function() M.RequestCycleLanguage() end },
+    local panelRoot = S.panel
+
+    -- Segmented page tabs -------------------------------------------------
+    -- Three user goals live on separate pages so the panel stays calm:
+    --   联机 = capacity + quick actions, 存档 = checkpoint library, 外观 = theme/language/hotkey/glass.
+    S.page = "multiplayer"
+    local TAB_DEFS = {
+        { id = "multiplayer", key = "tabMultiplayer" },
+        { id = "saves", key = "tabSaves" },
+        { id = "appearance", key = "tabAppearance" },
     }
-    local QY, QD = 94, 44
-    local qx = { 32, 110, 188, 266 }
-    for i, q in ipairs(quick) do
-        local x = qx[i]
-        local bg = addImage(S.panel, x, QY, QD, QD, QD / 2, function(T)
-            local c = S.byId[q.id]
-            if c and c.down then return brighter(T.iconHover, 0.86) end
+    for i, tab in ipairs(TAB_DEFS) do
+        local tx = PAD + (i - 1) * 104
+        local bg = addImage(S.panel, tx, 94, 96, 42, 21, function(T)
+            if S.page == tab.id then return T.accentSoft end
+            local c = S.byId["page_" .. tab.id]
+            if c and c.down then return brighter(T.iconHover, 0.9) end
             if c and c.hover then return T.iconHover end
-            return T.iconBg
+            return T.rowFill
         end)
-        local glyph = addCenterText(S.panel, x + QD / 2, QY + QD / 2 - 1, q.glyph, q.id == "language" and 20 or 23, "textPrimary", true)
-        local cap = addText(S.panel, x - 12, QY + QD + 5, QD + 24, 18, "", 12, function(T)
-            local c = S.byId[q.id]
+        local label = addCenterText(S.panel, tx + 48, 114, "", 14, function(T)
+            if S.page == tab.id then return T.accent end
+            local c = S.byId["page_" .. tab.id]
             if c and (c.hover or c.down) then return T.textPrimary end
             return T.textSecondary
-        end, { center = true })
-        S.texts["quick_" .. q.id] = cap
-        addHit(q.id, x, QY, QD, QD, q.onClick, {
-            scaleWidgets = { bg, glyph }, pressedScale = 0.93,
+        end, true)
+        S.texts["tab_" .. tab.id] = label
+        addHit("page_" .. tab.id, tx, 94, 96, 42, function() M.SetPage(tab.id) end, {
+            scaleWidgets = { bg, label }, pressedScale = 0.95,
         })
     end
+    log("tabs ready")
 
-    -- Interface scale slider (top strip).  It stays inside the always-visible
-    -- header strip, so even at 300% the player can still shrink the panel or
-    -- drag the header to reposition it.
+    -- Global interface-size slider. It is always visible on every page.
     do
-        local ux, uw = 338, 236
+        local ux, uw = 348, 226
         S.texts.uiSizeTitle = addText(S.panel, ux, 94, 150, 20, "", 13, "textSecondary", {})
         S.texts.uiSizeValue = addText(S.panel, W - PAD - 56, 94, 56, 20, "", 13, "textSecondary", { right = true })
         local trackY = 134
@@ -924,17 +964,28 @@ local function build()
         refreshSliderVisual(S.sizeSlider)
         log("size slider ready")
     end
+    addImage(S.panel, PAD, 156, INNER, 1, 0, "divider")
 
-    local div1 = addImage(S.panel, PAD, 174, INNER, 1, 0, "divider")
-    log("quick actions ready")
-    local function divider(y)
-        return addImage(S.panel, PAD, y, INNER, 1, 0, "divider")
+    -- One CanvasPanel per page, all created once. Coordinate space of every
+    -- page is still the familiar 620x832 design canvas.
+    S.pageCanvases = {}
+    for _, id in ipairs(S.pages) do
+        local canvas = construct("CanvasPanel", S.panel)
+        canvasAdd(S.panel, canvas, 0, 0, W, H, nextZ())
+        pcall(function() canvas:SetVisibility((id == "multiplayer") and 0 or 1) end)
+        S.pageCanvases[id] = canvas
     end
 
-    -- Capacity -------------------------------------------------------------
-    S.texts.section1 = addText(S.panel, PAD, 188, INNER, 24, "", 17, "textSecondary", { bold = true })
+    -- =====================================================================
+    -- PAGE 1 · 联机 / MULTIPLAYER
+    -- =====================================================================
+    S.buildingPage = "multiplayer"
+    S.panel = S.pageCanvases.multiplayer
 
-    local groupY, groupH = 220, 78
+    -- Capacity -------------------------------------------------------------
+    S.texts.section1 = addText(S.panel, PAD, 168, INNER, 24, "", 17, "textSecondary", { bold = true })
+
+    local groupY, groupH = 196, 78
     addImage(S.panel, PAD, groupY, INNER, groupH, 20, "cardFill")
     addOutline(S.panel, PAD, groupY, INNER, groupH, 20, "fieldStroke")
     addImage(S.panel, PAD + 12, groupY + 19, 40, 40, 20, "iconBg")
@@ -974,7 +1025,7 @@ local function build()
     log("capacity field ready")
 
     -- Primary / secondary actions -----------------------------------------
-    local AX, AY, AW, AH = PAD, 312, 186, 46
+    local AX, AY, AW, AH = PAD, 284, 186, 46
     S.applyBg = addImage(S.panel, AX, AY, AW, AH, 15, function(T)
         local c = S.byId.apply
         if not enabledApply() then return withAlpha(T.accent, 0.48) end
@@ -1004,18 +1055,51 @@ local function build()
     log("primary actions ready")
 
     -- Status capsule -------------------------------------------------------
-    local SY, SH = 370, 40
+    local SY, SH = 340, 40
     addImage(S.panel, PAD, SY, INNER, SH, SH / 2, function(T) return statusPalette(T).bg end)
     addImage(S.panel, PAD + 17, SY + 16, 8, 8, 4, function(T) return statusPalette(T).dot end)
     S.texts.status = addText(S.panel, PAD + 36, SY + 9, INNER - 52, 22, "", 14, function(T) return statusPalette(T).text end, {})
-    S.texts.capacityHint = addText(S.panel, PAD + 2, 424, INNER - 4, 22, "", 13, "textSecondary", { wrap = true })
+    S.texts.capacityHint = addText(S.panel, PAD + 2, 390, INNER - 4, 38, "", 13, "textSecondary", { wrap = true })
 
-    divider(452)
+    -- Quick actions live with room capacity instead of cluttering the header.
+    S.texts.quickHeading = addText(S.panel, PAD, 444, INNER, 22, "", 15, "textSecondary", { bold = true })
+    local quick = {
+        { id = "reduce", glyph = "−", textKey = "quickReduce", onClick = function() M.AdjustInput(-1) end },
+        { id = "increase", glyph = "+", textKey = "quickIncrease", onClick = function() M.AdjustInput(1) end },
+        { id = "reset", glyph = "↺", textKey = "quickReset", onClick = function() M.RequestReset() end },
+        { id = "language", glyph = "文", textKey = "quickLanguage", onClick = function() M.RequestCycleLanguage() end },
+    }
+    local QY, QD = 474, 44
+    local qx = { 32, 110, 188, 266 }
+    for i, q in ipairs(quick) do
+        local x = qx[i]
+        local bg = addImage(S.panel, x, QY, QD, QD, QD / 2, function(T)
+            local c = S.byId[q.id]
+            if c and c.down then return brighter(T.iconHover, 0.86) end
+            if c and c.hover then return T.iconHover end
+            return T.iconBg
+        end)
+        local glyph = addCenterText(S.panel, x + QD / 2, QY + QD / 2 - 1, q.glyph, q.id == "language" and 20 or 23, "textPrimary", true)
+        local cap = addText(S.panel, x - 12, QY + QD + 5, QD + 24, 18, "", 12, function(T)
+            local c = S.byId[q.id]
+            if c and (c.hover or c.down) then return T.textPrimary end
+            return T.textSecondary
+        end, { center = true })
+        S.texts["quick_" .. q.id] = cap
+        addHit(q.id, x, QY, QD, QD, q.onClick, {
+            scaleWidgets = { bg, glyph }, pressedScale = 0.93,
+        })
+    end
+    log("multiplayer page ready")
 
-    -- Settings list --------------------------------------------------------
-    S.texts.section2 = addText(S.panel, PAD, 464, INNER, 24, "", 17, "textSecondary", { bold = true })
+    -- =====================================================================
+    -- PAGE 3 · 外观 / APPEARANCE
+    -- =====================================================================
+    S.buildingPage = "appearance"
+    S.panel = S.pageCanvases.appearance
+    S.texts.section2 = addText(S.panel, PAD, 168, INNER, 24, "", 17, "textSecondary", { bold = true })
 
-    local rowY = { theme = 494, language = 560, hotkey = 626 }
+    local rowY = { theme = 198, language = 264, hotkey = 330 }
     local function buildRow(id, y, glyph, iconSize, onClick)
         local isCapture = id == "hotkey"
         local bg = addImage(S.panel, PAD, y, INNER, 60, 18, function(T)
@@ -1065,7 +1149,7 @@ local function build()
 
     -- Glass opacity slider ------------------------------------------------
     do
-        local gy = 692
+        local gy = 396
         addImage(S.panel, PAD, gy, INNER, 60, 18, "rowFill")
         addImage(S.panel, PAD + 12, gy + 11, 38, 38, 19, "iconBg")
         addCenterText(S.panel, PAD + 31, gy + 30, "雾", 16, "textPrimary", false)
@@ -1100,12 +1184,115 @@ local function build()
         log("glass slider ready")
     end
 
-    log("settings rows ready")
+    log("appearance page ready")
 
-    S.texts.hotkeyHint = addText(S.panel, PAD + 2, 758, INNER - 4, 24, "", 13, "textSecondary", { wrap = true })
-    divider(790)
+    S.texts.hotkeyHint = addText(S.panel, PAD + 2, 466, INNER - 4, 38, "", 13, "textSecondary", { wrap = true })
+    -- =====================================================================
+    -- PAGE 2 · 存档 / SAVES
+    -- =====================================================================
+    S.buildingPage = "saves"
+    S.panel = S.pageCanvases.saves
+    S.texts.savesHeading = addText(S.panel, PAD, 168, INNER, 24, "", 17, "textSecondary", { bold = true })
+    S.texts.savesSub = addText(S.panel, PAD, 194, INNER, 36, "", 13, "textSecondary", { wrap = true })
+
+    -- Notice capsule doubles as the confirmation prompt and last-result line.
+    addImage(S.panel, PAD, 234, INNER, 38, 19, function(T) return saveNoticePalette(T).bg end)
+    addImage(S.panel, PAD + 16, 249, 8, 8, 4, function(T) return saveNoticePalette(T).dot end)
+    S.texts.saveNotice = addText(S.panel, PAD + 34, 242, INNER - 48, 24, "", 13,
+        function(T) return saveNoticePalette(T).text end, {})
+
+    S.texts.saveSlotTitle, S.texts.saveSlotLine, S.texts.saveSlotMeta, S.texts.saveSlotTime = {}, {}, {}, {}
+    local CW, CH, CG = 276, 116, 12
+    S.texts.saveSlotTitles, S.texts.saveSlotLines, S.texts.saveSlotMetas, S.texts.saveSlotTimes = {}, {}, {}, {}
+    for slot = 1, 6 do
+        local col, row = (slot - 1) % 2, math.floor((slot - 1) / 2)
+        local sx, sy = PAD + col * (CW + CG), 280 + row * (CH + 6)
+        local id = "save_slot_" .. slot
+        addImage(S.panel, sx, sy, CW, CH, 20, function(T)
+            if S.saveSelected == slot then return withAlpha(T.accent, 0.115) end
+            local c = S.byId[id]
+            if c and (c.hover or c.down) then return T.rowHover end
+            return T.cardFill
+        end)
+        addOutline(S.panel, sx, sy, CW, CH, 20, "fieldStroke")
+        addImage(S.panel, sx, sy + 22, 4, CH - 44, 2, function(T)
+            local c = T.accent
+            if S.saveSelected == slot then return c end
+            return { R = c.R, G = c.G, B = c.B, A = 0 }
+        end)
+        addImage(S.panel, sx + 20, sy + 15, 20, 20, 10, function(T)
+            if S.saveSelected == slot then return withAlpha(T.accent, 0.18) end
+            return T.iconBg
+        end)
+        addImage(S.panel, sx + 26, sy + 21, 8, 8, 4, function(T)
+            if S.saveSelected == slot then return T.accent end
+            return T.textTertiary
+        end)
+        local title = addText(S.panel, sx + 48, sy + 12, CW - 62, 22, "", 15, "textPrimary", { bold = true })
+        local line = addText(S.panel, sx + 22, sy + 40, CW - 40, 20, "", 13, "textSecondary", {})
+        local meta = addText(S.panel, sx + 22, sy + 60, CW - 40, 18, "", 12, "textTertiary", {})
+        local time = addText(S.panel, sx + 22, sy + 84, CW - 40, 18, "", 11, "textTertiary", {})
+        S.texts.saveSlotTitles[slot], S.texts.saveSlotLines[slot] = title, line
+        S.texts.saveSlotMetas[slot], S.texts.saveSlotTimes[slot] = meta, time
+        addHit(id, sx, sy, CW, CH, function() M.RequestSelectSave(slot) end, { pressedScale = 0.995 })
+    end
+
+    local SBW, SBH, SBY = 132, 46, 658
+    local saveDefs = {
+        { id = "new", labelKey = "saveNewLabel" },
+        { id = "load", labelKey = "saveLoadLabel" },
+        { id = "overwrite", labelKey = "saveOverwriteLabel" },
+        { id = "delete", labelKey = "saveDeleteLabel" },
+    }
+    local function saveOn(id)
+        return S.saveEnabled and S.saveEnabled[id] == true
+    end
+    for i, def in ipairs(saveDefs) do
+        local id = def.id
+        local bx = PAD + (i - 1) * (SBW + 12)
+        local bg = addImage(S.panel, bx, SBY, SBW, SBH, 15, function(T)
+            local c = S.byId["save_" .. id]
+            if not saveOn(id) then
+                if id == "new" then return withAlpha(T.accent, 0.30) end
+                return withAlpha(T.iconBg, 0.55)
+            end
+            if id == "new" then
+                if c and c.down then return T.accentPressed end
+                if c and c.hover then return T.accentHover end
+                return T.accent
+            elseif id == "load" then
+                if c and c.down then return withAlpha(T.accent, 0.28) end
+                if c and c.hover then return withAlpha(T.accent, 0.20) end
+                return T.accentSoft
+            elseif id == "overwrite" then
+                if c and (c.hover or c.down) then return T.buttonSecondaryHover end
+                return T.buttonSecondary
+            else
+                if c and (c.hover or c.down) then return T.dangerTint end
+                return withAlpha(T.dangerTint, 0.72)
+            end
+        end)
+        local label = addCenterText(S.panel, bx + SBW / 2, SBY + SBH / 2, "", 14, function(T)
+            if id == "new" then return T.accentText end
+            if not saveOn(id) then return T.textTertiary end
+            if id == "load" then return T.accent end
+            if id == "delete" then return T.dangerText end
+            return T.buttonSecondaryText
+        end, true)
+        S.texts[def.labelKey] = label
+        addHit("save_" .. id, bx, SBY, SBW, SBH, function() M.RequestSaveAction(id) end, {
+            enabled = function() return saveOn(id) end,
+            scaleWidgets = { bg, label }, pressedScale = 0.96,
+        })
+    end
+    S.texts.savesHint = addText(S.panel, PAD, 712, INNER, 50, "", 12, "textTertiary", { wrap = true })
+
+    -- Footer + header drag live on the root panel, above all three pages.
+    S.buildingPage = nil
+    S.panel = panelRoot
+    addImage(S.panel, PAD, 790, INNER, 1, 0, "divider")
     S.texts.footer = addText(S.panel, PAD + 2, 796, INNER - 150, 16, "", 12, "textTertiary", {})
-    S.texts.version = addText(S.panel, W - PAD - 175, 796, 173, 16, "TJ20Plus · v3.2.1", 12, "textTertiary", { right = true })
+    S.texts.version = addText(S.panel, W - PAD - 175, 796, 173, 16, "TJ20Plus · v4.0.0", 12, "textTertiary", { right = true })
 
     -- Header drag surface: title/subtitle area, stopping before the close
     -- button and the quick-action strip. invisible to the eye, not to input.
@@ -1116,6 +1303,8 @@ local function build()
     log("root added to viewport")
     S.built = true
     S.lastTarget = nil
+    applyPage()
+    log("initial page=" .. tostring(S.page))
     S.updatePlacement()
     applyBindings(S.tokens)
     log(string.format("built: %d controls, %d bindings, viewport %dx%d", #S.controls, #S.bindings,
@@ -1218,6 +1407,26 @@ function S.updatePlacement(quiet)
         log(string.format("viewport %dx%d, fit %.3f hud %.3f ui %.2f scale %.3f, top-left (%.1f,%.1f) moved=%s",
             vw, vh, fit, hud, ui, base, left, top, tostring(S.hasMoved)))
     end
+end
+
+function M.SetPage(id, quiet)
+    if not id or not S.pageCanvases or not S.pageCanvases[id] then return false end
+    local changed = S.page ~= id
+    S.page = id
+    applyPage()
+    if changed and not quiet and S.onPageChanged then pcall(S.onPageChanged, id) end
+    return true
+end
+
+function M.GetPage() return S.page end
+
+function M.RequestSelectSave(id)
+    if S.onSaveSelect then pcall(S.onSaveSelect, math.floor(tonumber(id) or 0)) end
+end
+
+function M.RequestSaveAction(id)
+    if id ~= "new" and id ~= "load" and id ~= "overwrite" and id ~= "delete" then return end
+    if S.onSaveAction then pcall(S.onSaveAction, id) end
 end
 
 function M.SetInputValue(n)
@@ -1352,6 +1561,7 @@ function M.Open()
         local ok, err = pcall(function() S.root:AddToViewport(1005) end)
         if not ok then log("re-attach failed: " .. tostring(err)) end
     end
+    applyPage()
     S.root:SetVisibility(0)
     -- Show immediately (never rely solely on the 16 ms tick for visibility),
     -- then let the tick ease the small-scale/slide/fade in.
@@ -1489,6 +1699,32 @@ function M.Refresh(view)
         setText(S.texts.hotkeyHint, view.hotkeyHint)
         setText(S.texts.footer, view.footer)
         if view.versionText then setText(S.texts.version, view.versionText) end
+        -- Save page (optional fields keep this module usable with older views).
+        setText(S.texts.tab_multiplayer, view.tabMultiplayer or "Play")
+        setText(S.texts.tab_saves, view.tabSaves or "Saves")
+        setText(S.texts.tab_appearance, view.tabAppearance or "Look")
+        if S.texts.quickHeading then setText(S.texts.quickHeading, view.quickHeading or "") end
+        if S.texts.savesHeading then setText(S.texts.savesHeading, view.savesHeading or "") end
+        if S.texts.savesSub then setText(S.texts.savesSub, view.savesSub or "") end
+        if S.texts.saveNotice then setText(S.texts.saveNotice, view.saveNotice or "") end
+        S.saveNoticeTone = view.saveNoticeTone or "info"
+        if view.saveSelected ~= nil then S.saveSelected = math.floor(tonumber(view.saveSelected) or 1) end
+        S.saveEnabled = view.saveEnabled or {}
+        if S.texts.saveNewLabel then
+            local sm = view.saveLabels or {}
+            setText(S.texts.saveNewLabel, sm.new or "")
+            setText(S.texts.saveLoadLabel, sm.load or "")
+            setText(S.texts.saveOverwriteLabel, sm.overwrite or "")
+            setText(S.texts.saveDeleteLabel, sm.delete or "")
+            setText(S.texts.savesHint, view.savesHint or "")
+            for i = 1, 6 do
+                local d = view.saveSlots and view.saveSlots[i] or {}
+                setText(S.texts.saveSlotTitles[i], d.title or "")
+                setText(S.texts.saveSlotLines[i], d.line or "")
+                setText(S.texts.saveSlotMetas[i], d.meta or "")
+                setText(S.texts.saveSlotTimes[i], d.time or "")
+            end
+        end
         applyBindings(S.tokens)
     end
 end
@@ -1510,6 +1746,9 @@ function M.Init(opts)
     S.onUiScaleChanged = opts.onUiScaleChanged
     S.onUiPositionChanged = opts.onUiPositionChanged
     S.onInputChanged = opts.onInputChanged
+    S.onPageChanged = opts.onPageChanged
+    S.onSaveSelect = opts.onSaveSelect
+    S.onSaveAction = opts.onSaveAction
     S.uiScale = clamp(tonumber(opts.uiScale) or 1.0, 0.2, 3.0)
     S.hotkey = opts.hotkey or "F3"
     pcall(InputMode.Bind, {
@@ -1529,6 +1768,8 @@ function M.Init(opts)
     })
     if not ok then log("Input.Install failed: " .. tostring(err)) end
     -- Build immediately so the first F3 press has no construction hitch.
+    S.page = opts.page or S.page or "multiplayer"
+    if not S.pageCanvases[S.page] then S.page = "multiplayer" end
     S.targetTheme = THEMES.dark and "light" or "light"
     if not S.built then build() end
     S.root:SetVisibility(1)

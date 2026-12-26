@@ -4,6 +4,8 @@
 
 > **v3.2.1 说明：** 下方架构图与部分小节沿用了 v2 时期的界面描述。自 v3.0.0 起，可见面板由原创的纯 Lua UMG/Slate 控制器 `mod/TJ20Plus/Scripts/lib/AppleUI.lua` 绘制（设计令牌、浅色／深色／自动主题、真实 `BackgroundBlur`、玻璃透明度滑块）；v3.2.0 又加入顶部「界面大小」整体缩放滑块（20%–300%，`uiscale=` 持久化）与顶部标题栏拖拽移动。缩放通过 `Panel:SetRenderScale` 同时作用于玻璃、模糊、图标、输入框和全部文字；`updatePlacement` 在整框放得下时把它限制在视口内，超屏时保证顶部大小滑块可达。`main.lua` 只负责应用逻辑、双语、快捷键、配置与回调；`lib/ModMenu/` 仅作为引擎输入／光标后端与辅助函数保留（`input.lua` 导出 `GetPointerXY` 供拖拽使用）。两处原生内存补丁（Steam 公开容量与 `GameSession.MaxPlayers`）与 v2 完全相同。v3.2.1 进一步修复拖动大小滑块时的自反馈：`pollUiSizeSlider` 在按下时快照 `trackX/width/value`，按固定轨道把起始指针位置映射为比例并回写原生 `USlider`；鼠标按住判据为 `Input.WidgetIsDown(slider)`（必要时叠加 `IsPointerButtonDown`），关闭面板时清理拖动与捕获。
 
+> **v4.0.0 说明：** 可见面板现在由 `AppleUI.lua` 绘制三个同级页面 Canvas（`multiplayer`、`saves`、`appearance`），标题栏下方新增三个标签，`M.SetPage` 只切换各页 Canvas 的可见性并保留控件状态。联机页集中人数上限与应用按钮，外观页集中主题／语言／快捷键／玻璃透明度，新增的存档页集中六槽位存档库。`SaveManager.lua` 是独立模块：只在 `GameState.bStaging == true`（机组休息室）捕获存档；用白名单 13 个数值字段构造带格式版本、构建号和校验的纯文本 `.tjsave`；新增写 `slot-0N.tjsave`，覆盖／删除前写 `.tjsave.bak`，读取前写 `before-load.tjsave`，读取时逐字段回读校验并在失败时回滚当前游戏字段；任何存档内容都不会进入 `load`。原版游戏官方存档、exe、pak 不被改动。v4 开发期间用户正在正常游戏，未重启或注入其进程；v4 的界面与存档流程由真实模块的离线 UMG／文件系统自动化测试验证，实机像素及游戏内最终操作仍待用户重启后确认。
+
 ## 1. 总览
 
 ```

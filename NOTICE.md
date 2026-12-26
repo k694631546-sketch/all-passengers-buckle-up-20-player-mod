@@ -21,9 +21,15 @@ These components remain under their respective licenses and copyrights. Their or
 
 ### AppleUI / 原创玻璃拟态界面
 
-`mod/TJ20Plus/Scripts/lib/AppleUI.lua` is an original TJ20Plus file written by **HunNingTuu** in 2026 and is licensed under the project's MIT License. It implements the Apple iOS-inspired design tokens, light/dark themes, glass-panel components, animations and the custom panel used since v3.0.0, including the real backdrop blur and opacity slider added in v3.1.0 and the whole-panel size slider and header-drag positioning added in v3.2.0, plus the stable drag-start track mapping and widget-capture fallback added in v3.2.1. It does not copy code or assets from Apple Inc.; “Apple”, “iOS”, “Control Center” and related names are referenced only as design inspiration and belong to their respective owners.
+`mod/TJ20Plus/Scripts/lib/AppleUI.lua` is an original TJ20Plus file written by **HunNingTuu** in 2026 and is licensed under the project's MIT License. It implements the Apple iOS-inspired design tokens, light/dark themes, glass-panel components, animations and the custom panel used since v3.0.0, including the real backdrop blur and opacity slider added in v3.1.0 and the whole-panel size slider and header-drag positioning added in v3.2.0, plus the stable drag-start track mapping and widget-capture fallback added in v3.2.1 and the Play / Saves / Appearance page switch added in v4.0.0. It does not copy code or assets from Apple Inc.; “Apple”, “iOS”, “Control Center” and related names are referenced only as design inspiration and belong to their respective owners.
 
-`mod/TJ20Plus/Scripts/lib/AppleUI.lua` 是 **HunNingTuu** 于 2026 年为 TJ20Plus 原创的界面文件，同样采用本项目 MIT 许可。它实现了自 v3.0.0 起使用的 iOS 原生风格设计令牌、浅色／深色主题、玻璃组件、动效与自绘面板，并包含 v3.1.0 加入的真实背景模糊与透明度滑块、v3.2.0 加入的整体缩放滑块与顶部拖动定位，以及 v3.2.1 加入的固定起始轨道映射与控件按住状态回退判据。本项目未复制 Apple Inc. 的代码或素材；文中提及 Apple、iOS、Control Center 仅作设计风格说明，相关名称归其权利人所有。
+`mod/TJ20Plus/Scripts/lib/AppleUI.lua` 是 **HunNingTuu** 于 2026 年为 TJ20Plus 原创的界面文件，同样采用本项目 MIT 许可。它实现了自 v3.0.0 起使用的 iOS 原生风格设计令牌、浅色／深色主题、玻璃组件、动效与自绘面板，并包含 v3.1.0 加入的真实背景模糊与透明度滑块、v3.2.0 加入的整体缩放滑块与顶部拖动定位，以及 v3.2.1 加入的固定起始轨道映射与控件按住状态回退判据，并包含 v4.0.0 加入的「联机／存档／外观」三栏分页。本项目未复制 Apple Inc. 的代码或素材；文中提及 Apple、iOS、Control Center 仅作设计风格说明，相关名称归其权利人所有。
+
+### SaveManager / 六槽位存档引擎
+
+`mod/TJ20Plus/Scripts/SaveManager.lua` is an original TJ20Plus file written by **HunNingTuu** in 2026 and licensed under the project's MIT License. It is a self-contained numeric-progress save manager: it validates a fixed field whitelist, never executes code from a save file, writes only under `Mods\TJ20Plus\Saves`, keeps `.bak` / `before-load.tjsave` backups and rolls back a failed load. It does not copy or bundle third-party save-editor code.
+
+`mod/TJ20Plus/Scripts/SaveManager.lua` 是 **HunNingTuu** 于 2026 年为 TJ20Plus 原创的文件，采用本项目 MIT 许可。它是自包含的数值进度存档管理器：按固定字段白名单校验、绝不执行存档文件中的代码、只写入 `Mods\TJ20Plus\Saves`、保留 `.bak`／`before-load.tjsave` 备份并在读取失败时回滚；未复制或捆绑第三方存档编辑器代码。
 
 ### Local changes to ModMenu / 对 ModMenu 的本地修改
 
