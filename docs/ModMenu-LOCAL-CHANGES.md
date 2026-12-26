@@ -19,6 +19,7 @@
   - 新增 `IsSupportedHotkey`、`SetToggleKeyName`、`GetToggleKeyName`、`BeginKeyCapture`、`EndKeyCapture`、`IsCapturingKey`、`PollCapturedKey`。
   - 录制期间暂停切换键触发，不再用旧键开关面板；按键使用游戏线程轮询 `PlayerController:IsInputKeyDown` 的上升沿识别；改键后设置 `togglePrevDown=true`，避免按住新键时立刻把面板关掉。
   - 鼠标点击、悬停与触摸路径未改动（仍为框架的 `UButton:IsPressed` + 引擎鼠标位置）。
+  - 导出既有内部函数 `M.GetPointerXY()`（v3.2.0 起），让原创 `AppleUI.lua` 的顶部拖动表面复用框架已经校准的引擎指针坐标，不新增依赖或全局状态。
 - `ModMenu.lua`：导出 `SetChrome`、`SetKey`、`GetKeyName`、`BeginKeyCapture`、`EndKeyCapture`、`PollCapturedKey`、`IsCapturingKey`、`IsSupportedHotkey`，供宿主面板调用。
 
 ## 许可

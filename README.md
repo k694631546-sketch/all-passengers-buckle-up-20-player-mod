@@ -12,13 +12,13 @@ Raise the room limit from the vanilla **6** players to **6–20** (default **20*
 
 > **中文简介：**《ALL PASSENGERS BUCKLE UP Demo》开源多人模组。在游戏里按 **F3**，可把原本 6 人的房间上限调到 **6–20 人**（默认 20 人），并保留进行中航班的空位，让后来者可以**中途加入**。安装只需解压后双击 `Install.bat`，无需 Thunderstore。完整中文说明请看 **[README.zh-CN.md](README.zh-CN.md)**。
 
-![TJ20Plus earlier v2 in-game panel — Simplified Chinese](docs/screenshots/panel-f3.jpg)
+![TJ20Plus v3.2.0 Apple glass panel — Simplified Chinese at 77% size](docs/screenshots/panel-glass-v3.2-zh.jpg)
 
-*Screenshot of the earlier v2 panel, retained to document the functional tests. The current **v3.1.0 Apple-glass** panel is a complete redesign with real background blur, light/dark themes and an opacity slider (see [Features](#features)). English v2 panel: [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg).*
+*Real in-game screenshot of **v3.2.0** (light theme, interface size 77%): the top-right **Interface size** slider scales the frame and text together, and dragging the panel header moves the whole panel. Earlier v2 screenshots remain available as [panel-f3.jpg](docs/screenshots/panel-f3.jpg) (Chinese) and [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg) (English).*
 
 ## Quick start
 
-1. Download the latest **`TJ20Plus-v3.1.0.zip`** from the [Releases](../../releases/latest) page.
+1. Download the latest **`TJ20Plus-v3.2.0.zip`** from the [Releases](../../releases/latest) page.
 2. Fully exit _ALL PASSENGERS BUCKLE UP_.
 3. Extract the ZIP to a normal folder outside the game directory (for example, Desktop).
 4. Double-click **`Install.bat`**.
@@ -34,10 +34,12 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 - **True late join / join-in-progress support** — the vanilla full-room cutoff comes from two separate 6-slot limits. TJ20Plus raises both the Steam session’s public capacity (`NumPublicConnections`) and the running game’s `GameSession.MaxPlayers`, so in-progress flights that still have room remain joinable instead of hitting “flight is full” at 6.
 - **Apple iOS-inspired glass UI** — a native-feeling translucent panel with 20–28 px rounded corners, hairline highlight borders, soft layered shadows and real UMG `BackgroundBlur`. Choose **Auto / Light / Dark**; the choice is remembered. Theme colours and materials animate smoothly, and the panel opens with a restrained fade + scale + slide.
 - **Adjustable glass opacity** — a **Glass opacity** slider (35%–95%) controls the frost tint on the glass panel; it persists to `config.txt` as `glassopacity=` and is restored at launch.
+- **Scale everything from 20% to 300%** — the **Interface size** slider at the top-right of the panel live-scales the entire panel, including blur, rounded shapes, icons, fields and text together, with a live percentage. Values persist as `uiscale=` and restore on launch; 100% is the v3.1.0 default size.
+- **Drag the header to move the panel** — hold the title/header area and drag to any position. The size-slider strip always stays reachable; when the whole panel fits on screen it is clamped fully on-screen, and when zoomed larger than the display you can still reach the slider to shrink it again.
 - **Bilingual UI** — complete **简体中文** and **English** text. Default **Auto** follows the game language; you can also select a language manually and it is remembered.
 - **Rebindable hotkey** — choose F1–F12, A–Z, 0–9 or Space. Press `Esc` to cancel recording. The new key works immediately and persists across restarts.
 - **Non-blocking Apply** — the checked helper runs on a background thread, so the game does not freeze while the limit is applied.
-- **Autosaved settings** — the chosen limit, language and hotkey are written to `config.txt` and re-applied at every launch.
+- **Autosaved settings** — the chosen limit, language, hotkey, theme, glass opacity and interface size are written to `config.txt` and re-applied at every launch.
 - **Memory-only, signature-checked patches** — changes live only in RAM; the game’s `.exe`, `.pak` files and saves on disk are never modified. The helper verifies both machine-code signatures before writing and checks the result after writing. If the game updates, it reports an error instead of guessing.
 
 ## Tested game version
@@ -49,7 +51,7 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 | Steam AppID | `5734740` |
 | Platform | Windows 10 / 11 x64 |
 | Mod loader | RE-UE4SS **v4.0.0** (bundled in the release ZIP) |
-| Mod version | TJ20Plus **v3.1.0** |
+| Mod version | TJ20Plus **v3.2.0** |
 | Author | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
 Other game builds are **not** claimed to be compatible. The native helper refuses to patch unknown signatures; meanwhile the purely Lua UI can still be opened.
@@ -57,6 +59,8 @@ Other game builds are **not** claimed to be compatible. The native helper refuse
 ## How to use
 
 Press **F3** (or your rebound key) to open the panel at the right side of the screen.
+
+> While the panel is open, **hold and drag the top title area** to move it. The top **Interface size** slider covers **20%–300%** and scales the frame, blur material, icons and text together; the percentage updates live while dragging and is saved automatically on release.
 
 ### 1. Change the player limit
 
@@ -80,11 +84,18 @@ Tips:
 - The host must have TJ20Plus installed. Everyone playing in a room above 6 is strongly advised to use the **same mod and game version**; an unmodified client joining a 12–20 player flight has not been tested.
 - Stability with more than 6 players (seats, tasks, HUD updates, voice, bandwidth) is outside the vanilla-tested range. Try **8–10 players** first before organising a 20-player flight.
 
-### 3. Change the interface language
+### 3. Resize and move the panel (v3.2.0)
+
+- **Size** — drag the **Interface size** slider on the right of the top strip from **20% to 300%**. The rounded glass panel, blur, icons, input field, buttons and all text scale as one. The percentage label updates live, and the value is saved as `uiscale=` and restored on the next launch.
+- **Move** — press and hold the title/header area at the top of the panel and drag with the left mouse button. The drag surface stops before the Close button and quick-action strip, so those cannot be triggered by accident.
+- **Bounds** — whenever the whole panel fits on screen it stays fully on-screen. Above that size, the bounds keep the top **Interface size** strip reachable so you can always shrink or drag it back. The position is a per-session layout (reset on relaunch); the size percentage is persisted.
+- 100% is the earlier default size; 20% is the minimum and 300% the maximum.
+
+### 4. Change the interface language
 
 Choose **Auto**, **简体中文**, or **English**. The active choice is highlighted in the iOS-style accent colour and applied to the entire panel immediately. Manual choices are remembered; choose **Auto** to follow the game again.
 
-### 4. Rebind the hotkey
+### 5. Rebind the hotkey
 
 1. Click **Change hotkey** (中文界面为「修改快捷键」).
 2. Press the new key while the prompt is shown.
@@ -106,6 +117,7 @@ language=auto
 hotkey=F3
 theme=auto
 glassopacity=72
+uiscale=100
 ```
 
 - `limit` — integer from 6 to 20.
@@ -113,6 +125,7 @@ glassopacity=72
 - `hotkey` — `F1`–`F12`, `A`–`Z`, `Zero`–`Nine` (number-row keys), or `SpaceBar`. Unsupported values fall back to `F3`.
 - `theme` — `auto` (follow the Windows light/dark setting), `light`, or `dark`.
 - `glassopacity` — glass panel opacity, integer from 35 to 95 (percent).
+- `uiscale` — whole-panel and font scale percentage, integer from **20 to 300** (100 = default size).
 
 You can edit the file in Notepad while the game is closed; normally you never need to, because the panel writes it for you.
 
@@ -120,7 +133,7 @@ You can edit the file in Notepad while the game is closed; normally you never ne
 
 ### Option A — one-click installer (recommended)
 
-1. Download `TJ20Plus-v3.1.0.zip` from [Releases](../../releases/latest) and extract it.
+1. Download `TJ20Plus-v3.2.0.zip` from [Releases](../../releases/latest) and extract it.
 2. Exit the game completely.
 3. Run `Install.bat`.
    - Locates Steam and the demo automatically.
@@ -174,6 +187,9 @@ TJ20Plus is tested on the real game installation, not only analysed statically. 
 | Test hooks removed; installed clean build verified | **Passed** | No `dev_command`/test harness in the release; installed `main.lua` matches the source |
 | Apple-glass UI (v3.0.0) — rounded glass, light/dark/auto themes, language and hotkey rows | **Passed** | Built and exercised on the live game; `TJ20Plus.log` recorded `glass ready` and `settings rows ready` with no UI errors |
 | Real backdrop blur + glass opacity slider (v3.1.0) | **Passed** | Live log `glass slider ready`; control/binding count rose 68 → 76; dragging the slider persisted `glassopacity=95` to `config.txt` and the game stayed stable |
+| Whole-panel scale slider 20%–300% with synchronized text (v3.2.0) | **Passed** | Real drag tests covered 164%, 118% and 77%; `config.txt` recorded `uiscale=24/77`, and the saved 77% restored correctly after restart; control/binding count 76 → 81 with no `tick error` in the log |
+| Drag the header to move (v3.2.0) | **Passed** | Real-mouse drag logs show `drag start/moving/end` tracking the pointer and screenshots confirm the panel at new positions. The revised bounds clamp was loaded after restart and checked by code/maths; it has not yet been re-measured with a real mouse drag |
+| Final v3.2.0 ZIP clean-directory install smoke | **Passed (install)** | The release ZIP was extracted and `Install.ps1 -GameDir <throwaway folder under %TEMP%> -NoPause` installed the bundled UE4SS and 64 files, wrote `TJ20Plus : 1`, enabled the mod, matched the `AppleUI.lua` hash and produced default `uiscale=100`. Uninstall was not repeated because the real game was running (the script refuses to uninstall while the game is open, by design) |
 | Two Steam accounts, >6 players and late join end-to-end | **Not verified locally** | Only one Steam account is available; a second instance on the same account stops at “Connecting to Steam…”. We do not claim unverified multiplayer success |
 
 ### About late join and the remaining risk
@@ -250,7 +266,7 @@ This release targets the Steam demo build `1.0.0-27472029`. Other builds are not
 │  └─ screenshots/                  real Chinese and English panel screenshots
 └─ tools/
    ├─ build.ps1                     rebuild TJ20Helper.exe from source
-   └─ package.ps1                   create dist/TJ20Plus-v3.1.0.zip and its SHA-256
+   └─ package.ps1                   create dist/TJ20Plus-v3.2.0.zip and its SHA-256
 ```
 
 ## Build and package from source
@@ -263,7 +279,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1` rebuilds `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe` from `helper_src\TJ20Helper.cs`.
-- `tools\package.ps1` produces `dist\TJ20Plus-v3.1.0.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
+- `tools\package.ps1` produces `dist\TJ20Plus-v3.2.0.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
 - Lua files are plain text interpreted by UE4SS; they need no compilation.
 
 ## Contributing, security and license

@@ -1,4 +1,4 @@
-# TJ20Plus v3.1.0 测试报告（含 v2.0.0 历史实测记录）
+# TJ20Plus v3.2.0 测试报告（含 v3.1.0 / v3.0.0 / v2.0.0 历史实测记录）
 
 测试日期：2026-12-26（Asia/Singapore，UTC+8）  
 环境：Windows x64；Steam 正版 **ALL PASSENGERS BUCKLE UP Demo**，AppID `5734740`，游戏构建 **v1.0.0-27472029**  
@@ -11,9 +11,20 @@
 | 原版 `TrashJet-Win64-Shipping.exe`（未修改磁盘文件） | `02EFD8BA20A441A63B78250D552BBC270397A8C71C5A9C895247319E8D5F0406` |
 | 官方 `UE4SS_v4.0.0.zip` | `251AD0D1381A241750E036F5918CBF2B5D7EC58EBC608CB2DD09D459D0C81E45` |
 | `TJ20Helper.exe`（最终源码重建，随开源发布包） | `7AE9DFDEC5C03081C86CFCCA343266AF0B0F88D4A92D77A819CCE93F51B6F8A5` |
-| 最终 `TJ20Plus-v3.1.0.zip` | 打包后写入最终交付说明（同目录 `.sha256` 文件） |
+| 最终 `TJ20Plus-v3.2.0.zip` | 打包后写入最终交付说明（同目录 `.sha256` 文件） |
 
-## 0. v3.1.0 / v3.0.0 界面重设计测试记录（2026-12-26）
+## 0. v3.2.0 界面大小与拖动测试记录（2026-12-26）
+
+| 编号 | 项目 | 结果 | 证据/说明 |
+|---|---|---|---|
+| V32-1 | 整体缩放滑块（20%–300%）+ 字体/框体同步缩放 | **PASS（实机操作）** | 启动日志 `size slider ready`、`built: 11 controls, 81 bindings`；用户真实拖动滑块后日志/配置覆盖 24%、77% 等值，截图确认 164%、118%、77% 时文字、玻璃、圆角与控件同步缩放；无 `tick error` |
+| V32-2 | 拖动面板顶部移动 | **PASS（实机操作）** | 16:27:39 起日志记录 `drag start pointer=..., panel=...` → `drag moving` → `drag end panel=... moved=true`，坐标随指针连续变化；用户多次把面板拖到屏幕其它位置 |
+| V32-3 | 界面大小持久化与重启恢复 | **PASS** | 实机拖动后 `config.txt` 写入 `uiscale=24`，之后写入 `uiscale=77`；16:28:47 重启日志 `ui 0.77 scale 0.770 top-left (1046.6,203.2) moved=false`，截图确认以 77% 自动恢复且设置仍为 `limit=20 language=auto hotkey=F3 theme=auto glassopacity=95` |
+| V32-4 | 边界保护算法 | **修复完成，已验证加载；修正后未再做真实鼠标拖动** | 初版只保证顶部滑块条可见，在 77% 时左边缘仍可被拖出屏幕（用户 16:27–16:28 拖动日志与 118% 截图发现了这一点）。已修正 `updatePlacement`：整框放得下时强制完整留在视口（左右/上下各 16px），只有超过视口时才退回“保证顶部大小滑块可见”。修正版已重启加载（16:28:47 日志 `ui 0.77 scale 0.770 top-left (1046.6,203.2)`，F3 正常打开并显示 v3.2.0），边界分支经静态审查与数值核算；CUA 系统鼠标拖动因 `USER_ACTIVE` 未能执行，因此不把修正后的钳制行为写成实机拖动已通过 |
+| V32-5 | 版本同步与发布卫生 | **PASS** | `MOD_VERSION`、面板页脚、`package.ps1`、README、CI workflow、NOTICE、测试报告同步为 v3.2.0；发布默认配置新增 `uiscale=100`；测试钩子不在发布脚本中 |
+| V32-6 | v3.2.0 成品 ZIP 的一次性目录安装冒烟 | **PASS（安装；卸载按设计在游戏运行时拒绝）** | 将 `dist/TJ20Plus-v3.2.0.zip` 解压后的 `Install.ps1 -GameDir <%TEMP%\TJ20Plus-fakegame-v32> -NoPause` 对假游戏目录实测：新增内置 UE4SS 的 `dwmapi.dll`/`ue4ss/UE4SS.dll`，安装后共 64 个安装文件（另加作为诱饵的假 exe），写入 `TJ20Plus : 1`，`enabled.txt` 存在，`AppleUI.lua` 与包内源文件 SHA-256 一致，默认 `uiscale=100`（限制 20/语言 auto/快捷键 F3）。真游戏此时正在运行，`Uninstall.ps1` 按设计返回拒绝；卸载脚本与已实测的 v1 相同，未在成品包上重复卸载 |
+
+## 0.1 v3.1.0 / v3.0.0 界面重设计测试记录（2026-12-26）
 
 > v3 的成绩以实际构建、运行日志和用户实机操作为准；下方 §2 起的 T1–T18 为 v2.0.0 的历史回归记录，原生补丁与安装器行为在 v3 中保持不变。
 

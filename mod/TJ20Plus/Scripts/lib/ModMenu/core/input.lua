@@ -670,4 +670,10 @@ function M.WidgetPressedEdge(state, widget, flagKey)
     return wentDown
 end
 
+--- Viewport-space pointer position. Exposed for host mods that implement
+--- their own drag surfaces (e.g. movable panels); does not alter polling.
+function M.GetPointerXY()
+    return GetPointerXY()
+end
+
 return M

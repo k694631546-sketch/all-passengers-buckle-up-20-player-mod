@@ -1,9 +1,9 @@
-# Create dist/TJ20Plus-v3.1.0.zip from the release files.
+# Create dist/TJ20Plus-v3.2.0.zip from the release files.
 # Author: HunNingTuu | Licensed under the MIT License (see LICENSE).
 # ASCII-only for Windows PowerShell 5.1 safety.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$version = '3.1.0'
+$version = '3.2.0'
 $name = "TJ20Plus-v$version"
 $dist = Join-Path $root 'dist'
 $stage = Join-Path $dist $name

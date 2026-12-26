@@ -1,5 +1,5 @@
 --[[
-  多人模组 / Multiplayer Mod — TJ20Plus v3.1.0
+  多人模组 / Multiplayer Mod — TJ20Plus v3.2.0
   Author: HunNingTuu (https://github.com/k694631546-sketch)
   Source: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod
   All Passengers Buckle Up Demo (Steam build 1.0.0-27472029)
@@ -11,6 +11,8 @@
     * Follow the game's language automatically, or choose Chinese/English manually.
     * Record the next key press directly in the panel to change the hotkey.
     * Follow the Windows app theme, or switch between the Light and Dark glass themes.
+    * Resize the entire panel and its text together from 20% to 300%, and drag
+      the header to reposition it without losing access to the size slider.
 
   The bundled helper only changes two immediate constants in this game build's
   in-memory session-limit code after verifying both signatures. It never writes
@@ -29,7 +31,7 @@ local ownLogPath = modRoot .. "TJ20Plus.log"
 -- Put the vendored ModMenu package first in the lookup path.
 package.path = scriptDir .. "lib\\?.lua;" .. scriptDir .. "lib\\?\\init.lua;" .. package.path
 
-local MOD_VERSION = "3.1.0"
+local MOD_VERSION = "3.2.0"
 local MIN_LIMIT, MAX_LIMIT, DEFAULT_LIMIT = 6, 20, 20
 local DEFAULT_HOTKEY = "F3"
 local VALID_LANGUAGE_MODES = { auto = true, zh = true, en = true }
@@ -65,6 +67,7 @@ local function readStoredConfig()
         hotkey = DEFAULT_HOTKEY,
         theme = "auto",
         glassopacity = 72,
+        uiscale = 100,
     }
     local f = io.open(configPath, "r")
     if not f then return result end
@@ -97,6 +100,14 @@ local function readStoredConfig()
                     if pct < 35 then pct = 35 end
                     if pct > 95 then pct = 95 end
                     result.glassopacity = pct
+                end
+            elseif lk == "uiscale" then
+                local pct = tonumber(trim(value))
+                if pct then
+                    pct = math.floor(pct + 0.5)
+                    if pct < 20 then pct = 20 end
+                    if pct > 300 then pct = 300 end
+                    result.uiscale = pct
                 end
             end
         end
@@ -159,6 +170,7 @@ local state = {
     hotkey = stored.hotkey,
     themeMode = stored.theme,
     glassOpacity = (stored.glassopacity or 72) / 100,
+    uiScale = (stored.uiscale or 100) / 100,
     systemTheme = "light",
     detectedLang = detectGameLanguage() or "en",
     detectedKnown = false,
@@ -236,9 +248,10 @@ local LOCALES = {
         hotkeyCancelButton = "取消修改",
         hotkeyLabel = "快捷键",
         glassLabel = "玻璃透明度",
+        uiSizeLabel = "界面大小",
         hotkeyListening = "请按键…",
         hotkeySpace = "空格",
-        hintSaved = "设置会自动保存，并在每次启动时自动生效。",
+        hintSaved = "拖动顶部可移动 · 设置会自动保存并生效。",
         hintHotkey = "点击“修改快捷键”后直接按下新按键，新快捷键立即生效。",
     },
     en = {
@@ -286,9 +299,10 @@ local LOCALES = {
         hotkeyCancelButton = "Cancel change",
         hotkeyLabel = "Shortcut",
         glassLabel = "Glass opacity",
+        uiSizeLabel = "Interface size",
         hotkeyListening = "Press a key…",
         hotkeySpace = "Space",
-        hintSaved = "Settings are saved automatically and re-applied at every launch.",
+        hintSaved = "Drag top to move · Settings save and apply automatically.",
         hintHotkey = "Click “Change shortcut”, then press the new key. It takes effect immediately.",
     },
 }
@@ -320,11 +334,13 @@ local function saveConfig()
     f:write("# limit: 6-20 | language: auto, zh, en | hotkey: F1-F12, A-Z, 0-9, SpaceBar\n")
     f:write("# theme: auto (follow Windows), light or dark\n")
     f:write("# glassopacity: 35-95 (glass panel opacity percent)\n")
+    f:write("# uiscale: 20-300 (panel and font scale percent; 100 = default size)\n")
     f:write("limit=" .. tostring(state.target) .. "\n")
     f:write("language=" .. tostring(state.languageMode) .. "\n")
     f:write("hotkey=" .. tostring(state.hotkey) .. "\n")
     f:write("theme=" .. tostring(state.themeMode) .. "\n")
     f:write("glassopacity=" .. tostring(math.floor(state.glassOpacity * 100 + 0.5)) .. "\n")
+    f:write("uiscale=" .. tostring(math.floor(state.uiScale * 100 + 0.5)) .. "\n")
     f:close()
     return true
 end
@@ -529,6 +545,9 @@ local function updateUiTexts()
             glassLabel = S.glassLabel,
             glassOpacity = state.glassOpacity,
             glassValue = (math.floor(state.glassOpacity * 100 + 0.5)) .. "%",
+            uiSizeLabel = S.uiSizeLabel,
+            uiScale = state.uiScale,
+            uiSizeValue = tostring(math.floor(state.uiScale * 100 + 0.5)) .. "%",
             hotkeyHint = hotkeyHintText(S),
             footer = S.hintSaved,
             versionText = "TJ20Plus · v" .. MOD_VERSION,
@@ -667,6 +686,7 @@ local function initUi()
     local ok, err = pcall(function()
         AppleUI.Init({
             hotkey = state.hotkey,
+            uiScale = state.uiScale,
             log = log,
             onOpen = function()
                 if state.capturing then cancelCapture(false) end
@@ -708,6 +728,13 @@ local function initUi()
                 if v == nil then return end
                 if v < 0.35 then v = 0.35 elseif v > 0.95 then v = 0.95 end
                 state.glassOpacity = v
+                saveConfig()
+                updateUiTexts()
+            end,
+            onUiScaleChanged = function(v)
+                if v == nil then return end
+                if v < 0.2 then v = 0.2 elseif v > 3.0 then v = 3.0 end
+                state.uiScale = v
                 saveConfig()
                 updateUiTexts()
             end,

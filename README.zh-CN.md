@@ -12,13 +12,13 @@
 
 > **English TL;DR:** An open-source UE4SS multiplayer mod for the Steam demo of _ALL PASSENGERS BUCKLE UP_. Press **F3** in game to raise the room limit from 6 up to **20** (default 20) and let friends **join flights already in progress** while seats are open. Extract the release ZIP, run `Install.bat`, launch through Steam. Full English guide: **[README.md](README.md)**.
 
-![TJ20Plus 旧版 v2 游戏内面板——简体中文](docs/screenshots/panel-f3.jpg)
+![TJ20Plus v3.2.0 Apple 玻璃面板——简体中文，界面大小 77%](docs/screenshots/panel-glass-v3.2-zh.jpg)
 
-*上图是旧版 v2 面板截图，仅用于保留功能测试记录。当前 **v3.1.0 Apple 玻璃拟态** 面板已完全重新设计：真实背景模糊、浅色／深色主题与玻璃透明度滑块（见[功能一览](#功能一览)）。旧版英文界面见 [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg)。*
+*v3.2.0 实机截图（浅色主题、界面大小 77%）：顶部「界面大小」滑块可整体缩放框体与文字；**直接拖动面板顶部即可移动面板**。旧版 v2 截图保留在 [panel-f3.jpg](docs/screenshots/panel-f3.jpg)（中文）与 [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg)（英文）作为历史记录。*
 
 ## 快速开始
 
-1. 从 [Releases](../../releases/latest) 页面下载 **`TJ20Plus-v3.1.0.zip`**。
+1. 从 [Releases](../../releases/latest) 页面下载 **`TJ20Plus-v3.2.0.zip`**。
 2. **完全退出**《ALL PASSENGERS BUCKLE UP》。
 3. 把 ZIP 解压到游戏目录以外的普通文件夹（例如桌面）。
 4. 双击 **`Install.bat`**。
@@ -34,10 +34,12 @@
 - **真正的中途加入支持**：原版“航班已满”来自两个彼此独立的 6 人闸门——Steam 会话公开连接名额 `NumPublicConnections`，以及运行中的 `GameSession.MaxPlayers`。TJ20Plus 同时放大两处，使仍在进行中且尚有空位的航班继续可加入，而不会在第 6 人被卡住。
 - **Apple iOS 原生感玻璃界面**：半透明磨砂玻璃面板、20–28 px 大圆角、1px 半透明高光描边、柔和多层阴影与真实 UMG `BackgroundBlur` 背景模糊；支持 **自动／浅色／深色** 主题并记住选择。主题颜色与材质平滑过渡，面板以克制的淡入＋缩放＋上移动效弹出。
 - **可调玻璃透明度**：设置区新增「玻璃透明度」滑块（35%–95%），直接调节玻璃磨砂底色浓度；数值以 `glassopacity=` 自动保存到 `config.txt`，下次启动恢复。
+- **整体缩放 20%–300%**：面板顶部右侧的「界面大小」滑块实时缩放整个面板——背景模糊、圆角、图标、输入框、文字与控件同步缩放，并显示当前百分比。范围 20%–300%（相对于 v3.1.0 的默认大小），数值以 `uiscale=` 自动保存、启动自动恢复。
+- **拖动顶部自由移动**：按住面板顶部的标题区域拖动即可移动面板；顶部的「界面大小」滑块始终保持可见，不会因为放大后找不到或移出屏幕。整块面板在屏幕放得下时自动限制在屏幕内；超过屏幕尺寸时仍保证可从顶部滑块随时缩小。
 - **完整中英双语界面**：默认「自动」跟随游戏语言；也可手动选「简体中文」或「English」，选择会被记住。
 - **可自由改键**：支持 **F1–F12、A–Z、0–9、空格**；录制时按 `Esc` 取消。新按键立即生效，重启后保持。
 - **应用上限不卡顿**：带签名校验的辅助程序在后台线程调用，应用时不会冻结游戏。
-- **设置自动保存**：人数上限、界面语言、快捷键自动写入 `config.txt`，每次启动自动应用。
+- **设置自动保存**：人数上限、界面语言、快捷键、主题、玻璃透明度与界面大小自动写入 `config.txt`，每次启动自动应用。
 - **仅修改内存且强制验签**：不修改游戏 exe、pak 或存档。辅助程序写入前核对两处机器码签名，写入后回读验证；游戏更新导致签名不匹配时会明确报错，不会乱写内存。
 
 ## 已测试游戏版本
@@ -49,7 +51,7 @@
 | Steam AppID | `5734740` |
 | 平台 | Windows 10 / 11 x64 |
 | 模组加载器 | RE-UE4SS **v4.0.0**（发布 ZIP 已内置） |
-| 模组版本 | TJ20Plus **v3.1.0** |
+| 模组版本 | TJ20Plus **v3.2.0** |
 | 作者 | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
 **不承诺兼容其他游戏构建。** 遇到未知版本时，原生辅助程序会拒绝打补丁；纯 Lua 的界面仍可打开。
@@ -57,6 +59,8 @@
 ## 使用方法
 
 按 **F3**（或你改绑后的按键），面板会停靠在画面右侧。
+
+> 面板当前打开时，直接**按住顶部标题区域拖动**即可移动。顶部「界面大小」滑块的范围为 **20%–300%**：框体、背景材质、图标和文字会成比例同步缩放；拖动时百分比实时更新，松开后自动保存。
 
 ### 1. 调整人数上限
 
@@ -80,11 +84,18 @@
 - 主机必须安装 TJ20Plus。进入 6 人以上房间的所有玩家都**强烈建议安装相同模组版本并使用相同游戏版本**；未安装模组的原版客户端加入 12–20 人房间的情况未经验证。
 - 超过 6 人后的座位、任务、HUD、语音与带宽稳定性超出原版测试范围。建议先让 **8–10 人**试飞，再逐步组织 20 人航班。
 
-### 3. 切换界面语言
+### 3. 调整界面大小与位置（v3.2.0）
+
+- **大小**：拖动面板顶部右侧的「界面大小」滑块，可在 **20%–300%** 间调整；框体、圆角玻璃、图标、文字和全部控件作为一个整体同步缩放。拖动时顶部标签实时显示百分比，松手后写入 `uiscale=`，重启游戏自动恢复。
+- **移动**：在面板顶部标题区域按住鼠标左键拖动，即可把面板移到任意位置；拖动的是顶部空白／标题区域，不会误触关闭按钮或快捷操作。
+- **边界保护**：整块面板在屏幕内放得下时会完整留在屏幕内；当放大到超过屏幕尺寸时，边界会自动保证顶部的「界面大小」滑块区域仍在屏幕内，随时可以缩小或再次拖动。
+- 100% 即旧版默认大小；20% 最小、300% 最大。若想恢复默认位置，重开游戏即可；位置是临时布局（本次运行内保持），缩放百分比则会持久化保存。
+
+### 4. 切换界面语言
 
 在面板中选「自动」「简体中文」或「English」。当前选项以 iOS 风格强调色高亮，整块面板立即切换。手动选择会保存；选「自动」即可重新跟随游戏语言。自动模式只区分简体中文与英文：游戏语言为中文时用中文，其余语言回退英文，仍可手动选中文。
 
-### 4. 修改快捷键
+### 5. 修改快捷键
 
 1. 点「修改快捷键」。
 2. 提示出现后直接按新按键。
@@ -108,6 +119,7 @@ language=auto
 hotkey=F3
 theme=auto
 glassopacity=72
+uiscale=100
 ```
 
 - `limit`：6–20 的整数。
@@ -115,6 +127,7 @@ glassopacity=72
 - `hotkey`：`F1`–`F12`、`A`–`Z`、`Zero`–`Nine`（主键盘数字行）或 `SpaceBar`；不支持的值回退到 `F3`。
 - `theme`：`auto`（跟随 Windows 浅色／深色系统设置）、`light` 或 `dark`。
 - `glassopacity`：玻璃面板不透明度，35–95 的整数（百分比）。
+- `uiscale`：面板与字体整体缩放百分比，**20–300** 的整数（100 = 默认大小）。
 
 可在关闭游戏后用记事本修改；平时直接使用面板即可。旧版 v1 的纯数字配置会自动迁移。
 
@@ -122,7 +135,7 @@ glassopacity=72
 
 ### 方式 A：一键安装（推荐）
 
-1. 从 [Releases](../../releases/latest) 下载 `TJ20Plus-v3.1.0.zip` 并解压。
+1. 从 [Releases](../../releases/latest) 下载 `TJ20Plus-v3.2.0.zip` 并解压。
 2. 完全退出游戏。
 3. 双击 `Install.bat`。
    - 自动查找 Steam 与该 Demo；
@@ -176,6 +189,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 | 移除测试后门并验证正式安装 | **通过** | 正式版无 `dev_command`/测试钩子；安装的 `main.lua` 与源码一致 |
 | Apple 玻璃 UI（v3.0.0）——圆角玻璃、浅色／深色／自动主题、语言与快捷键行 | **通过** | 在真实游戏中构建并操作；`TJ20Plus.log` 记录 `glass ready` 与 `settings rows ready`，无界面报错 |
 | 真实背景模糊＋玻璃透明度滑块（v3.1.0） | **通过** | 实机日志 `glass slider ready`；控件/绑定计数由 68 增至 76；拖动滑块后 `config.txt` 写入 `glassopacity=95`，游戏保持稳定 |
+| 整体缩放滑块 20%–300%＋字体同步缩放（v3.2.0） | **通过** | 真实拖动测试覆盖 164%、118%、77%；`config.txt` 记录 `uiscale=24/77`，重启后自动按保存值 77% 正常显示；控件/绑定计数 76 → 81，日志无 `tick error` |
+| 拖动面板顶部移动（v3.2.0） | **通过** | 真实鼠标拖动日志 `drag start/moving/end` 坐标随指针连续变化，截图确认面板移动到新位置；边界保护修正版已重启加载并经代码核算，尚未再次用真实鼠标拖动测量 |
+| v3.2.0 成品 ZIP 一次性目录安装冒烟 | **通过（安装）** | 成品 ZIP 解压后执行 `Install.ps1 -GameDir <%TEMP% 下的一次性目录> -NoPause`，内置 UE4SS 与模组共 64 个文件安装成功，写入 `TJ20Plus : 1`，模组已启用，`AppleUI.lua` 哈希与包内一致，默认配置 `uiscale=100`；真游戏正在运行，`Uninstall.ps1` 按设计拒绝卸载，故未重复卸载实测 |
 | 两个 Steam 账号、6 人以上与中途加入端到端 | **本机未验证** | 本机只有一个 Steam 账号；同账号启动第二个游戏进程停在“正在连接 Steam…”。我们不会把未实际联机的部分说成已成功 |
 
 ### 中途加入的剩余风险说明
@@ -252,7 +268,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 │  └─ screenshots/                  真实中文与英文面板截图
 └─ tools/
    ├─ build.ps1                     从源码重建 TJ20Helper.exe
-   └─ package.ps1                   生成 dist/TJ20Plus-v3.1.0.zip 及 SHA-256
+   └─ package.ps1                   生成 dist/TJ20Plus-v3.2.0.zip 及 SHA-256
 ```
 
 ## 从源码构建与打包
@@ -265,7 +281,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1`：由 `helper_src\TJ20Helper.cs` 重建 `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe`。
-- `tools\package.ps1`：生成 `dist\TJ20Plus-v3.1.0.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
+- `tools\package.ps1`：生成 `dist\TJ20Plus-v3.2.0.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
 - Lua 文件由 UE4SS 直接解释，无需编译。
 
 ## 贡献、安全与许可

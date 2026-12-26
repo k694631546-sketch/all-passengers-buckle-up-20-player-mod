@@ -2,7 +2,7 @@
 
 本文件记录为什么这样实现、改动的是哪两处内存指令、如何在中途加入场景下生效，以及游戏更新后如何重新适配。仅用于学习研究与个人联机。
 
-> **v3.1.0 说明：** 下方架构图与部分小节沿用了 v2 时期的界面描述。自 v3.0.0 起，可见面板由原创的纯 Lua UMG/Slate 控制器 `mod/TJ20Plus/Scripts/lib/AppleUI.lua` 绘制（设计令牌、浅色／深色／自动主题、真实 `BackgroundBlur`、玻璃透明度滑块）；`main.lua` 只负责应用逻辑、双语、快捷键与配置；`lib/ModMenu/` 仅作为引擎输入／光标后端与辅助函数保留。两处原生内存补丁（Steam 公开容量与 `GameSession.MaxPlayers`）与 v2 完全相同。
+> **v3.2.0 说明：** 下方架构图与部分小节沿用了 v2 时期的界面描述。自 v3.0.0 起，可见面板由原创的纯 Lua UMG/Slate 控制器 `mod/TJ20Plus/Scripts/lib/AppleUI.lua` 绘制（设计令牌、浅色／深色／自动主题、真实 `BackgroundBlur`、玻璃透明度滑块）；v3.2.0 又加入顶部「界面大小」整体缩放滑块（20%–300%，`uiscale=` 持久化）与顶部标题栏拖拽移动。缩放通过 `Panel:SetRenderScale` 同时作用于玻璃、模糊、图标、输入框和全部文字；`updatePlacement` 在整框放得下时把它限制在视口内，超屏时保证顶部大小滑块可达。`main.lua` 只负责应用逻辑、双语、快捷键、配置与回调；`lib/ModMenu/` 仅作为引擎输入／光标后端与辅助函数保留（`input.lua` 导出 `GetPointerXY` 供拖拽使用）。两处原生内存补丁（Steam 公开容量与 `GameSession.MaxPlayers`）与 v2 完全相同。
 
 ## 1. 总览
 

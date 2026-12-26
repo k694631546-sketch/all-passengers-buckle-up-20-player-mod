@@ -31,6 +31,14 @@ local S = {
     baseScale = 1.0,
     glassOpacity = 0.72,
     glassSlider = nil,
+    uiScale = 1.0,
+    sizeSlider = nil,
+    hasMoved = false,
+    customX = 0,
+    customY = 0,
+    visualLeft = 0,
+    visualTop = 0,
+    dragging = false,
 }
 
 ---------------------------------------------------------------------------
@@ -466,14 +474,17 @@ local function updateButtonVisuals(now)
     end
 end
 
-local function refreshGlassSliderVisual()
-    local gs = S.glassSlider
+local function refreshSliderVisual(gs)
     if not gs or not gs.fill or not gs.thumb then return end
     local frac = (gs.value - gs.min) / (gs.max - gs.min)
     frac = clamp(frac, 0, 1)
     local w = math.max(3, gs.sw * frac)
     pcall(function() gs.fill.Slot:SetSize({ X = w, Y = 6 }) end)
     pcall(function() gs.thumb.Slot:SetPosition({ X = gs.sx + gs.sw * frac - 13, Y = gs.trackY - 13 }) end)
+end
+
+local function refreshGlassSliderVisual()
+    refreshSliderVisual(S.glassSlider)
 end
 
 local function pollGlassSlider(now)
@@ -500,6 +511,79 @@ local function pollGlassSlider(now)
             gs.firedValue = v
             if S.onGlassOpacityChanged then pcall(S.onGlassOpacityChanged, v) end
         end
+    end
+end
+
+--- The top-strip size slider drives a whole-panel RenderScale, so the frame,
+--- its text, rounded shapes and every control scale together. The placement
+--- clamp keeps this slider itself on-screen at every percentage.
+local function pollUiSizeSlider(now)
+    local us = S.sizeSlider
+    if not us or not us.slider then return end
+    local v = us.value
+    pcall(function() v = us.slider:GetValue() end)
+    v = tonumber(v)
+    if v == nil then return end
+    v = clamp(v, us.min, us.max)
+    if math.abs(v - us.value) > 0.0005 then
+        us.value = v
+        S.uiScale = v
+        setText(S.texts.uiSizeValue, (math.floor(v * 100 + 0.5)) .. "%")
+        refreshSliderVisual(us)
+        S.updatePlacement(true)
+        now = now or os.clock()
+        if (us.firedValue == nil or math.abs(v - us.firedValue) >= 0.01)
+            and (now - (us.lastFired or 0)) >= 0.12 then
+            us.lastFired = now
+            us.firedValue = v
+            if S.onUiScaleChanged then pcall(S.onUiScaleChanged, v) end
+        end
+    end
+end
+
+--- Drag-to-move: a transparent UButton over the header supplies a stable
+--- hover/press target (and mouse capture while held); the pointer delta is
+--- read in viewport pixels so motion tracks the cursor 1:1 at every scale.
+local function pollDrag()
+    local drag = S.byId and S.byId.drag
+    if not drag then return end
+    local down = false
+    pcall(function() down = Input.WidgetIsDown(drag.widget) == true end)
+    local px, py = nil, nil
+    if Input.GetPointerXY then
+        local ok, x, y = pcall(Input.GetPointerXY)
+        if ok then px, py = tonumber(x), tonumber(y) end
+    end
+    if down and not S.dragging then
+        if not px or not py or px < -4 or py < -4 or px > (S.vw or 0) + 4 or py > (S.vh or 0) + 4 then
+            if not S.dragPointerWarned then
+                S.dragPointerWarned = true
+                log(string.format("drag pointer unavailable/invalid (%s,%s)", tostring(px), tostring(py)))
+            end
+            return
+        end
+        S.dragging = true
+        S.dragPointerX, S.dragPointerY = px, py
+        S.dragStartX, S.dragStartY = S.visualLeft, S.visualTop
+        S.dragMoved = false
+        pcall(Input.IgnoreClicks, 3)
+        log(string.format("drag start pointer=(%.1f,%.1f) panel=(%.1f,%.1f)", px, py, S.visualLeft, S.visualTop))
+    elseif down and S.dragging then
+        if not px or not py then return end
+        local dx, dy = px - S.dragPointerX, py - S.dragPointerY
+        if math.abs(dx) > 0.01 or math.abs(dy) > 0.01 then
+            S.hasMoved = true
+            S.customX, S.customY = S.dragStartX + dx, S.dragStartY + dy
+            S.updatePlacement(true)
+            if not S.dragMoved then
+                S.dragMoved = true
+                log("drag moving")
+            end
+        end
+    elseif not down and S.dragging then
+        S.dragging = false
+        pcall(Input.IgnoreClicks, 1)
+        log(string.format("drag end panel=(%.1f,%.1f) moved=%s", S.visualLeft or 0, S.visualTop or 0, tostring(S.dragMoved == true)))
     end
 end
 
@@ -657,6 +741,41 @@ local function build()
         addHit(q.id, x, QY, QD, QD, q.onClick, {
             scaleWidgets = { bg, glyph }, pressedScale = 0.93,
         })
+    end
+
+    -- Interface scale slider (top strip).  It stays inside the always-visible
+    -- header strip, so even at 300% the player can still shrink the panel or
+    -- drag the header to reposition it.
+    do
+        local ux, uw = 338, 236
+        S.texts.uiSizeTitle = addText(S.panel, ux, 94, 150, 20, "", 13, "textSecondary", {})
+        S.texts.uiSizeValue = addText(S.panel, W - PAD - 56, 94, 56, 20, "", 13, "textSecondary", { right = true })
+        local trackY = 134
+        addImage(S.panel, ux, trackY - 3, uw, 6, 3, "divider")
+        local fill = addImage(S.panel, ux, trackY - 3, 3, 6, 3, "accent")
+        local thumb = addImage(S.panel, ux, trackY - 13, 26, 26, 13, "accent")
+        local slider = nil
+        local sok = pcall(function() slider = construct("Slider", S.panel) end)
+        if sok and slider then
+            canvasAdd(S.panel, slider, ux, 120, uw, 30, nextZ())
+            pcall(function() slider:SetMinValue(0.2) end)
+            pcall(function() slider:SetMaxValue(3.0) end)
+            pcall(function() slider:SetStepSize(0.01) end)
+            pcall(function() slider:SetValue(S.uiScale or 1.0) end)
+            pcall(function() slider:SetLocked(false) end)
+            pcall(function() slider:SetIndentHandle(true) end)
+            pcall(function() slider:SetSliderBarColor({ R = 0, G = 0, B = 0, A = 0 }) end)
+            pcall(function() slider:SetSliderHandleColor({ R = 0, G = 0, B = 0, A = 0 }) end)
+        end
+        S.sizeSlider = {
+            slider = slider, fill = fill, thumb = thumb,
+            sx = ux, sw = uw, trackY = trackY,
+            min = 0.2, max = 3.0, value = S.uiScale or 1.0,
+            firedValue = S.uiScale or 1.0, lastFired = 0,
+        }
+        setText(S.texts.uiSizeValue, (math.floor((S.uiScale or 1.0) * 100 + 0.5)) .. "%")
+        refreshSliderVisual(S.sizeSlider)
+        log("size slider ready")
     end
 
     local div1 = addImage(S.panel, PAD, 174, INNER, 1, 0, "divider")
@@ -839,7 +958,11 @@ local function build()
     S.texts.hotkeyHint = addText(S.panel, PAD + 2, 758, INNER - 4, 24, "", 13, "textSecondary", { wrap = true })
     divider(790)
     S.texts.footer = addText(S.panel, PAD + 2, 796, INNER - 150, 16, "", 12, "textTertiary", {})
-    S.texts.version = addText(S.panel, W - PAD - 175, 796, 173, 16, "TJ20Plus · v3.1.0", 12, "textTertiary", { right = true })
+    S.texts.version = addText(S.panel, W - PAD - 175, 796, 173, 16, "TJ20Plus · v3.2.0", 12, "textTertiary", { right = true })
+
+    -- Header drag surface: title/subtitle area, stopping before the close
+    -- button and the quick-action strip. invisible to the eye, not to input.
+    addHit("drag", 0, 0, W - 78, 90, function() end, { clickable = false })
 
     root:AddToViewport(1005)
     root:SetVisibility(1) -- collapsed until the first open
@@ -889,7 +1012,11 @@ local function readHudScale()
     return scale
 end
 
-function S.updatePlacement()
+--- Baseline fit (native resolution + game HudScale) times the user's size
+--- slider. The top slider strip (x 338..590, y up to 156) is clamped to stay
+--- completely on-screen at any scale; the rest of the panel may overflow and
+--- can be explored by dragging the header.
+function S.updatePlacement(quiet)
     if not S.built then return end
     local vw, vh = getViewport()
     S.vw, S.vh = vw, vh
@@ -899,15 +1026,51 @@ function S.updatePlacement()
     local hud = S.hudScale or readHudScale()
     S.hudScale = hud
     S.fitScale = fit
-    S.baseScale = fit * hud
-    local cx = vw - margin - (W * S.baseScale) / 2
-    local cy = vh / 2
+    local ui = clamp(tonumber(S.uiScale) or 1.0, 0.2, 3.0)
+    S.uiScale = ui
+    local base = fit * hud * ui
+    S.baseScale = base
+    -- Keep the entire panel on-screen whenever it fits. Only once it is larger
+    -- than the viewport (roughly >247% wide / >124% tall here) fall back to
+    -- guaranteeing that the top size-slider strip remains reachable.
+    local spanW, spanH = W * base, H * base
+    local leftMin, leftMax, topMin, topMax
+    if spanW <= vw - 32 then
+        leftMin, leftMax = 16, vw - 16 - spanW
+    else
+        leftMin = 16 - 338 * base
+        leftMax = math.max(leftMin, vw - 16 - 590 * base)
+    end
+    if spanH <= vh - 16 then
+        topMin, topMax = 16, vh - 16 - spanH
+    else
+        topMin = 0
+        topMax = math.max(topMin, vh - 156 * base)
+    end
+    local left, top
+    if S.hasMoved then
+        left, top = S.customX, S.customY
+    else
+        left = vw - margin - W * base
+        top = vh / 2 - (H * base) / 2
+    end
+    left = clamp(left, leftMin, leftMax)
+    top = clamp(top, topMin, topMax)
+    if S.hasMoved then
+        S.customX, S.customY = left, top
+    end
+    S.visualLeft, S.visualTop = left, top
     local slot = S.panel.Slot
     if slot then
-        slot:SetPosition({ X = cx - W / 2, Y = cy - H / 2 })
+        -- Render scale pivots at the centre (0.5, 0.5); compensate the slot
+        -- so (left, top) is the true visual top-left at the resting scale.
+        slot:SetPosition({ X = left - W / 2 + (W * base) / 2, Y = top - H / 2 + (H * base) / 2 })
         slot:SetSize({ X = W, Y = H })
     end
-    log(string.format("viewport %dx%d, fit %.3f hud %.3f scale %.3f, center (%.1f,%.1f)", vw, vh, fit, hud, S.baseScale, cx, cy))
+    if not quiet then
+        log(string.format("viewport %dx%d, fit %.3f hud %.3f ui %.2f scale %.3f, top-left (%.1f,%.1f) moved=%s",
+            vw, vh, fit, hud, ui, base, left, top, tostring(S.hasMoved)))
+    end
 end
 
 function M.SetInputValue(n)
@@ -1068,6 +1231,10 @@ function M.Close()
     S.closing = true
     S.closeStart = os.clock()
     S.closeFromAlpha = S.alpha or 1
+    if S.dragging and S.byId and S.byId.drag then
+        pcall(function() S.byId.drag.widget:ReleaseMouseCapture() end)
+    end
+    S.dragging = false
     pcall(Input.ClearClickState)
     if S.onClose then pcall(S.onClose) end
     log("closing")
@@ -1084,6 +1251,21 @@ end
 function M.Refresh(view)
     if not view then return end
     S.view = view
+    if view.uiScale ~= nil then
+        local u = tonumber(view.uiScale)
+        if u == nil then u = 1.0 end
+        u = clamp(u, 0.2, 3.0)
+        if math.abs(u - (S.uiScale or 1.0)) > 0.0005 then
+            S.uiScale = u
+            if S.sizeSlider then
+                pcall(function() S.sizeSlider.slider:SetValue(u) end)
+                S.sizeSlider.value = u
+                S.sizeSlider.firedValue = u
+                refreshSliderVisual(S.sizeSlider)
+            end
+            if S.built then S.updatePlacement(true) end
+        end
+    end
     if view.glassOpacity ~= nil then
         local g = tonumber(view.glassOpacity)
         if g == nil then g = 0.72 end
@@ -1142,6 +1324,8 @@ function M.Refresh(view)
         setText(S.texts.languageValue, view.languageValue)
         setText(S.texts.hotkeyTitle, view.hotkeyLabel)
         setText(S.texts.hotkeyValue, view.hotkeyValue)
+        setText(S.texts.uiSizeTitle, view.uiSizeLabel)
+        setText(S.texts.uiSizeValue, view.uiSizeValue)
         setText(S.texts.glassTitle, view.glassLabel)
         setText(S.texts.glassValue, view.glassValue)
         setText(S.texts.hotkeyHint, view.hotkeyHint)
@@ -1165,7 +1349,10 @@ function M.Init(opts)
     S.onCycleTheme = opts.onCycleTheme
     S.onHotkeyButton = opts.onHotkeyButton
     S.onGlassOpacityChanged = opts.onGlassOpacityChanged
+    S.onUiScaleChanged = opts.onUiScaleChanged
+    S.onUiPositionChanged = opts.onUiPositionChanged
     S.onInputChanged = opts.onInputChanged
+    S.uiScale = clamp(tonumber(opts.uiScale) or 1.0, 0.2, 3.0)
     S.hotkey = opts.hotkey or "F3"
     pcall(InputMode.Bind, {
         getMenuRoot = function() return S.root end,
@@ -1237,6 +1424,10 @@ function M.Init(opts)
                 end
             end
             if S.open and not S.closing then
+                pollControls()
+                pollGlassSlider(now)
+                pollUiSizeSlider(now)
+                pollDrag()
                 local t = clamp((now - S.animStart) / 0.22, 0, 1)
                 local e = easeOutCubic(t)
                 local sc = (S.baseScale or 1) * (0.96 + 0.04 * e)
@@ -1244,8 +1435,6 @@ function M.Init(opts)
                 S.panel:SetRenderOpacity(S.alpha)
                 S.panel:SetRenderScale({ X = sc, Y = sc })
                 S.panel:SetRenderTranslation({ X = 0, Y = 14 * (1 - e) })
-                pollControls()
-                pollGlassSlider(now)
             elseif S.closing then
                 local t = clamp((now - S.closeStart) / 0.16, 0, 1)
                 local e = easeInCubic(t)

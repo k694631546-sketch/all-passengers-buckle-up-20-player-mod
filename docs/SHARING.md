@@ -8,7 +8,7 @@
 
 ## 1. 发布包应该包含什么
 
-运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1` 生成 `dist\TJ20Plus-v3.1.0.zip`。发布 ZIP 包含：
+运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1` 生成 `dist\TJ20Plus-v3.2.0.zip`。发布 ZIP 包含：
 
 - `Install.bat` / `Install.ps1` / `Uninstall.bat` / `Uninstall.ps1`
 - `tools\common.ps1`, `tools\build.ps1`, `tools\package.ps1`
@@ -17,7 +17,8 @@
 - `redist\UE4SS_v4.0.0.zip`（官方发布包，含其 LICENSE）与 `redist\LICENSE-UE4SS.txt`
 - `README.md`（完整英文）、`README.zh-CN.md`（完整中文）
 - `LICENSE`, `NOTICE.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`
-- `docs\TEST_REPORT.md`, `docs\ARCHITECTURE.md`, `docs\SHARING.md`, `docs\ModMenu-LOCAL-CHANGES.md`, `docs\screenshots\panel-f3.jpg`, `docs\screenshots\panel-f3-en.jpg`
+- `docs\TEST_REPORT.md`, `docs\ARCHITECTURE.md`, `docs\SHARING.md`, `docs\ModMenu-LOCAL-CHANGES.md`, `docs\RELEASE_NOTES_v3.2.0.md`
+- `docs\screenshots\panel-glass-v3.2-zh.jpg`（v3.2.0 实机截图），以及历史截图 `panel-f3.jpg`、`panel-f3-en.jpg`
 
 发布前运行 `tools\package.ps1`；它还会拒绝意外的 `dev_command.txt`，并检查 `main.lua` 不含测试钩子。
 
@@ -62,17 +63,17 @@ all-passengers-buckle-up, multiplayer-mod, ue4ss, ue4ss-mod, steam-demo,
 ```powershell
 # 先生成并记录哈希
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
-$zip = 'dist\TJ20Plus-v3.1.0.zip'
+$zip = 'dist\TJ20Plus-v3.2.0.zip'
 $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  TJ20Plus-v3.1.0.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ASCII
+"$hash  TJ20Plus-v3.2.0.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ASCII
 
 # 创建 release 并上传 ZIP 与校验文件
-& $gh release create v3.1.0 $zip "$zip.sha256" --verify-tag `
-  --title "TJ20Plus v3.1.0 — Apple Glass UI / Real Blur & Opacity Slider" `
-  --notes-file docs\RELEASE_NOTES_v3.1.0.md
+& $gh release create v3.2.0 $zip "$zip.sha256" --verify-tag `
+  --title "TJ20Plus v3.2.0 — Resizable, Draggable Apple Glass UI (20%–300%)" `
+  --notes-file docs\RELEASE_NOTES_v3.2.0.md
 ```
 
-也可在 GitHub 网页 **Releases → Draft a new release** 选择标签 `v3.1.0`，标题与说明复制 [RELEASE_NOTES_v3.1.0.md](RELEASE_NOTES_v3.1.0.md)，并上传 `dist\TJ20Plus-v3.1.0.zip` 与 `.sha256`。**不要把 ZIP 自身的哈希写进 ZIP 内**；哈希写在 Release 说明、`.sha256` 附件和最终回复中即可。v2.0.0 的说明保留在 [RELEASE_NOTES_v2.0.0.md](RELEASE_NOTES_v2.0.0.md) 作为历史记录。
+也可在 GitHub 网页 **Releases → Draft a new release** 选择标签 `v3.2.0`，标题与说明复制 [RELEASE_NOTES_v3.2.0.md](RELEASE_NOTES_v3.2.0.md)，并上传 `dist\TJ20Plus-v3.2.0.zip` 与 `.sha256`。**不要把 ZIP 自身的哈希写进 ZIP 内**；哈希写在 Release 说明、`.sha256` 附件和最终回复中即可。v3.1.0 与 v2.0.0 的说明保留在各自的 RELEASE_NOTES 文件中作为历史记录。
 
 发布后确认：
 
@@ -84,7 +85,7 @@ $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant
 ## 4. 版本/兼容性声明模板
 
 ```text
-TJ20Plus v3.1.0
+TJ20Plus v3.2.0
 Game build tested: v1.0.0-27472029 (Steam Demo, AppID 5734740)
 Loader: RE-UE4SS v4.0.0 (bundled, MIT)
 UI framework: self-contained AppleUI (MIT) with real UMG BackgroundBlur; ModMenu v1.4.0 (MIT) input backend
@@ -103,11 +104,11 @@ Artifact SHA-256: <从发布 ZIP 与 .sha256 附件填写实际值>
 
 **中文：**
 
-> 给《ALL PASSENGERS BUCKLE UP》Demo 做了个开源多人模组 TJ20Plus：按 F3 打开 Apple iOS 风格玻璃拟态面板，房间上限可从 6 人调到 6–20 人（默认 20），同时放大 Steam 大厅与游戏内两个人数限制，保留进行中航班的空位，让朋友可以中途加入。带真实背景模糊、浅色／深色／自动主题、玻璃透明度滑块、中英双语、可改快捷键、自动保存、离线一键安装（自带 UE4SS v4.0.0）和完整源码/MIT 许可。已实测面板、应用、改键与滑块等；6 人以上真机联机仍建议先 8–10 人测试。下载：https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod/releases/latest
+> 给《ALL PASSENGERS BUCKLE UP》Demo 做了个开源多人模组 TJ20Plus：按 F3 打开 Apple iOS 风格玻璃拟态面板，房间上限可从 6 人调到 6–20 人（默认 20），同时放大 Steam 大厅与游戏内两个人数限制，保留进行中航班的空位，让朋友可以中途加入。带真实背景模糊、浅色／深色／自动主题、玻璃透明度滑块、**20%–300% 整体缩放与拖动顶部移动**、中英双语、可改快捷键、自动保存、离线一键安装（自带 UE4SS v4.0.0）和完整源码/MIT 许可。已实测面板、应用、改键、滑块、缩放与拖动等；6 人以上真机联机仍建议先 8–10 人测试。下载：https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod/releases/latest
 
 **English:**
 
-> I built TJ20Plus, an open-source multiplayer mod for the ALL PASSENGERS BUCKLE UP demo. Press F3 for an Apple iOS-inspired glass panel and raise the room limit from 6 to up to 20 players (default 20). It lifts both the Steam lobby and GameSession limits so in-progress flights with free seats stay joinable. Real backdrop blur, light/dark/auto themes, a glass opacity slider, bilingual English/Simplified Chinese UI, rebindable hotkey, autosaved config, bundled UE4SS v4.0.0 offline installer and full source under MIT. Download: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod/releases/latest
+> I built TJ20Plus, an open-source multiplayer mod for the ALL PASSENGERS BUCKLE UP demo. Press F3 for an Apple iOS-inspired glass panel and raise the room limit from 6 to up to 20 players (default 20). It lifts both the Steam lobby and GameSession limits so in-progress flights with free seats stay joinable. Real backdrop blur, light/dark/auto themes, a glass opacity slider, a 20%–300% whole-panel size slider and header-drag positioning, bilingual English/Simplified Chinese UI, rebindable hotkey, autosaved config, bundled UE4SS v4.0.0 offline installer and full source under MIT. Download: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod/releases/latest
 
 **Nexus Mods（可选，若以后上传）：**
 

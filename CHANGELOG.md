@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.2.0 — 2026-12-26
+
+### Added / 新增
+- **整体缩放滑块（20%–300%）**：面板顶部右侧新增「界面大小 / Interface size」滑块；整块玻璃面板、圆角、真实背景模糊、图标、输入框、按钮、文字和全部控件随 `RenderScale` 同步缩放，并实时显示百分比。默认 100%（与 v3.1.0 相同），`config.txt` 新增 `uiscale=` 持久化保存，启动自动恢复。
+- **拖动顶部移动面板**：按住面板顶部标题区域拖动即可移动到任意位置；拖动表面避开顶部快捷按钮与右上角关闭按钮。
+- **可适配的边界保护**：整块面板能放进当前视口时保持在屏幕内（左右/上下各留 16px）；当放大到超过视口尺寸时，边界退回为始终保证顶部「界面大小」滑块所在条带可达，从而随时可以缩小或再次拖动。
+- `main.lua` 的 `uiscale` 配置 clamp 到 20–300；旧 `config.txt` 缺失该键时默认 100。中文/英文界面、帮助文字、配置注释同步更新；`input.lua` 导出 `GetPointerXY` 供面板拖动读取指针。
+- 版本升至 **v3.2.0**：`main.lua`、`AppleUI.lua` 页脚、`package.ps1`、CI、README（中/英）、NOTICE、ARCHITECTURE、TEST_REPORT、RELEASE_NOTES、SHARING 文档同步；发布截图更新为 `docs/screenshots/panel-glass-v3.2-zh.jpg`。
+
+### Verified / 验证
+- 实机干净构建：`size slider ready`、`built: 11 controls, 81 bindings`，无 `tick error`。
+- 用户真实拖动测试覆盖 `uiscale=24/77`、164%、118%、77%；配置文件与重启恢复 77% 均确认，中文面板显示 v3.2.0 页脚。
+- 拖动面板顶部实测成功（日志多次 `drag start → drag moving → drag end ... moved=true`）。
+- 边界保护修正版已重启加载并打开复测；CUA 真实鼠标拖动因用户正在操作返回 `USER_ACTIVE`，修正后的边界钳制以代码与数值核算为准（见 `docs/TEST_REPORT.md` V32-4）。
+
+---
+
 ## 3.1.0 — 2026-12-26
 
 ### Changed / 变更

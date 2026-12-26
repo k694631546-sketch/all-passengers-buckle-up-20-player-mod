@@ -2,8 +2,10 @@
 # limit: 6-20 | language: auto, zh, en | hotkey: F1-F12, A-Z, 0-9, SpaceBar
 # theme: auto (follow Windows), light or dark
 # glassopacity: 35-95 (glass panel opacity percent)
+# uiscale: 20-300 (panel and font scale percent; 100 = default size)
 limit=20
 language=auto
 hotkey=F3
 theme=auto
 glassopacity=72
+uiscale=100
