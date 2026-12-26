@@ -38,7 +38,7 @@ local function makeObject(cls, parent, name)
   local mt = {}
   mt.__index = function(self, k)
     if k == "AddChildToCanvas" then return function(self, child)
-      local s = makeObject("Slot", self, "slot"); self._lastchild = child; child._slotparent = self; return s
+      self._lastchild = child; child._slotparent = self; local s = child.Slot; s._parentSlot = self; objects[#objects + 1] = s; return s
     end end
     if k == "SetText" then return function(self, t) self._text = (type(t)=="table" and t.text) or tostring(t); return true end end
     if k == "GetText" then return function(self) return self._text end end
@@ -103,6 +103,14 @@ FindFirstOf = function(cls) if cls == "TJGameState" then return realgame end ret
 local UI = require("AppleUI")
 _G.TEST_UI = UI
 assert(type(UI.Init) == "function" and type(UI.Open) == "function")
+-- White-box handle for the v4.0.1 regression checks below. Nothing in the
+-- production module exposes this table; we only read UI state from a test.
+local STATE = nil
+for i = 1, 64 do
+  local n, v = debug.getupvalue(UI.DumpState, i)
+  if n == "S" then STATE = v; break end
+end
+if not STATE then local names={} for i=1,64 do local n=debug.getupvalue(UI.DumpState,i); if not n then break end; names[#names+1]=n..":"..type(debug.getupvalue(UI.DumpState,i)) end error("could not inspect AppleUI state ups="..table.concat(names,",")) end
 local chunk, loaderr = loadfile(SIM .. "/Scripts/main.lua")
 assert(chunk, loaderr)
 chunk()
@@ -149,6 +157,53 @@ _G.TEST_UI.Refresh({ uiScale = 1.3, themeMode = "dark", systemTheme = "dark", la
     {title="3",line="l",meta="m",time="t"}, {title="4",line="l",meta="m",time="t"},
     {title="5",line="l",meta="m",time="t"}, {title="6",line="l",meta="m",time="t"} } })
 for i = 1, 20 do for _, l in ipairs(loops) do l.fn() end end
+
+-- ---- v4.0.1 regressions -------------------------------------------------
+-- 1) The size slider must be stacked above every page canvas (the v4.0.0
+--    canvases were created after it and swallowed its pointer input).
+local sliderZ = STATE.sizeSlider.slider.Slot._z
+assert(sliderZ == 1200, "size slider z-order wrong: " .. tostring(sliderZ))
+for _, cid in ipairs(STATE.pages) do
+  local z = STATE.pageCanvases[cid].Slot._z
+  assert(z and z < sliderZ, "page canvas '" .. tostring(cid) .. "' z=" .. tostring(z) .. " is not below size slider " .. tostring(sliderZ))
+end
+-- 2) Drive the native slider value as a click/keyboard change would. The
+--    poll loop must update uiScale, the percent label, and re-layout.
+local beforeLeft = STATE.visualLeft
+STATE.sizeSlider.slider:SetValue(1.8)
+for i = 1, 3 do for _, l in ipairs(loops) do l.fn() end end
+assert(math.abs((STATE.uiScale or 0) - 1.8) < 0.001, "native slider value did not reach uiScale: " .. tostring(STATE.uiScale))
+assert(STATE.texts.uiSizeValue:GetText() == "180%", "size label not updated: " .. tostring(STATE.texts.uiSizeValue:GetText()))
+assert(math.abs((STATE.visualLeft or 0) - (beforeLeft or 0)) > 10, "panel frame did not re-layout after size change")
+-- 3) Saves-page controls: disabled uses neutral tokens; all four enabled
+--    actions must be visually distinct from the disabled material in BOTH
+--    themes. This is a token-level check (not a pixel/contrast proof).
+local themes = UI.Themes()
+for _, name in ipairs({ "light", "dark" }) do
+  local T = themes[name]
+  for _, k in ipairs({ "saveDisabledBg", "saveDisabledStroke", "saveDisabledText" }) do
+    assert(type(T[k]) == "table", name .. " missing " .. k)
+  end
+  local function differs(a, b)
+    return math.abs((a.R or 0) - (b.R or 0)) + math.abs((a.G or 0) - (b.G or 0)) + math.abs((a.B or 0) - (b.B or 0)) + math.abs((a.A or 0) - (b.A or 0)) > 0.04
+  end
+  for _, k in ipairs({ "saveLoadBg", "saveOverwriteBg", "saveDeleteBg", "accent" }) do
+    assert(differs(T.saveDisabledBg, T[k]), name .. ": disabled background too close to " .. k)
+  end
+  for _, k in ipairs({ "accentText", "saveLoadText", "saveOverwriteText", "saveDeleteText" }) do
+    assert(differs(T.saveDisabledText, T[k]), name .. ": disabled label too close to " .. k)
+  end
+  for _, k in ipairs({ "saveLoadStroke", "saveOverwriteStroke", "saveDeleteStroke" }) do
+    assert(differs(T.saveDisabledStroke, T[k]), name .. ": disabled rim too close to " .. k)
+  end
+  -- Every enabled state also exposes hover/pressed feedback.
+  for _, k in ipairs({ "saveLoadHover", "saveLoadPressed", "saveOverwriteHover", "saveOverwritePressed", "saveDeleteHover", "saveDeletePressed" }) do
+    assert(type(T[k]) == "table", name .. " missing state " .. k)
+  end
+  assert(T.saveOverwriteBg.A > T.saveDisabledBg.A, name .. ": enabled neutral button should be stronger than disabled")
+  assert(T.saveDeleteBg.A > T.saveDisabledBg.A, name .. ": enabled destructive button should be stronger than disabled")
+end
+print(string.format("V401_REGRESSIONS_OK sliderZ=%.0f uiScale=%.2f leftDelta=%.1f", sliderZ, STATE.uiScale, math.abs(STATE.visualLeft - beforeLeft)))
 UI.Close()
 local t1 = os.clock(); while os.clock() - t1 < 0.25 do end
 for i = 1, 30 do for _, l in ipairs(loops) do l.fn() end end

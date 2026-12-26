@@ -1,4 +1,4 @@
-# TJ20Plus v4.0.0 测试报告（含 v3.2.1 / v3.2.0 / v3.1.0 / v3.0.0 / v2.0.0 历史实测记录）
+# TJ20Plus v4.0.1 测试报告（含 v4.0.0 / v3.2.1 / v3.2.0 / v3.1.0 / v3.0.0 / v2.0.0 历史实测记录）
 
 测试日期：2026-12-26 至 2026-12-27（Asia/Singapore，UTC+8）  
 环境：Windows x64；Steam 正版 **ALL PASSENGERS BUCKLE UP Demo**，AppID `5734740`，游戏构建 **v1.0.0-27472029**  
@@ -11,10 +11,24 @@
 | 原版 `TrashJet-Win64-Shipping.exe`（未修改磁盘文件） | `02EFD8BA20A441A63B78250D552BBC270397A8C71C5A9C895247319E8D5F0406` |
 | 官方 `UE4SS_v4.0.0.zip` | `251AD0D1381A241750E036F5918CBF2B5D7EC58EBC608CB2DD09D459D0C81E45` |
 | `TJ20Helper.exe`（最终源码重建，随开源发布包） | `7AE9DFDEC5C03081C86CFCCA343266AF0B0F88D4A92D77A819CCE93F51B6F8A5` |
-| 最终 `TJ20Plus-v4.0.0.zip` | 见发布目录 `dist/` 同名 `.sha256` 文件及最终回复 |
+| 最终 `TJ20Plus-v4.0.1.zip` | 见发布目录 `dist/` 同名 `.sha256` 文件及最终回复 |
 | `SaveManager.lua`（v4.0.0） | `a97a8ff4bc2b9053da76e45941c8db13649403e00226266857a9b66528e3877c` |
-| `main.lua`（v4.0.0） | `99ce0e5690b5a1bea556518f56d42913242486c71404951fe0b52a738623c104` |
-| `AppleUI.lua`（v4.0.0） | `076e2028706bb82e8a132a8de29d4397d20025c28c66c92bbce99dc8fb3639b5` |
+| `main.lua`（v4.0.1） | `7878aa91a49c2243bd36069603a973da15156b1d6e75d8ef0af7671c7fa9032c` |
+| `AppleUI.lua`（v4.0.1） | `e3b81546b00d72a3f2c05a78b43accface718e232a11097e3629ef819c912d0f` |
+| `tests/test_appleui_live_mock.py`（v4.0.1回归） | `110b0eeab95f441a7f22bd19d4fca8d21895bd2e7736c8a911c71dbf57a9e86e` |
+
+## 0-Y. v4.0.1 界面可用性修复（2026-12-27；仅在磁盘更新，未重启/注入正在运行的游戏）
+
+> 本轮用户正在正常游玩并明确要求“不要打扰”。未执行停止、重启、注入、附加或输入动作；只在离线副本与临时目录运行检查，然后将 v4.0.1 文件写入磁盘。运行中的进程继续执行它启动时加载的脚本；下表实机项不作为 PASS。
+
+| 编号 | 项目 | 结果 | 证据 / 说明 |
+|---|---|---|---|
+| V401-1 | 根因定位：`sizeSlider` 被后创建的页面 Canvas 遮挡 | **PASS（代码路径确认）** | `AppleUI.lua` 中 Slider 原用默认 `nextZ()`（约 36），随后三张 `pageCanvases` 各用 `nextZ()` 得到更高 ZOrder；整页 Canvas 覆盖到标题栏区域。标签／拖动透明按钮在 900+。将 Slider 槽显式设为 `ZOrder=1200` 后，它在兄弟层级优先参与 Slate 命中测试。 |
+| V401-2 | Lua 5.4 语法解析（`main.lua`、`AppleUI.lua`、`ModMenu/core/input.lua`） | **PASS（离线）** | `python _work/syntaxcheck.py TJ20Plus/mod/TJ20Plus/Scripts`：`OK main.lua ...`、`OK lib/AppleUI.lua ...`、`OK lib/ModMenu/core/input.lua ...`，退出码 0。 |
+| V401-3 | 真实 `main.lua` + `AppleUI.lua` + `SaveManager.lua` 记录式引擎桩回归 | **PASS（离线模拟）** | `python tests/test_appleui_live_mock.py`：`V401_REGRESSIONS_OK sliderZ=1200 uiScale=1.80 leftDelta=496.0`、`APPLEUI_LIVE_MOCK_OK objects=385`、`APPLEUI_LIVE_MOCK_LOG_OK`。断言：Slider `Slot._z == 1200` 且三张页面 Canvas 的 `_z < 1200`；对原生 Slider 设置 1.8 后主循环将其同步到 `uiScale=1.8`、标签 `180%` 并使面板重排；浅/深主题禁用材质与 accent/new/load/overwrite/delete 的底色、标签、描边均不同；启用中性、警示背景不透明度高于禁用背景。该测试为模型与令牌级，不替代真实像素或真实鼠标交互。 |
+| V401-4 | v4.0.1 修复后的实机拖动大小滑块、存档页按钮实机观感 | **未执行 / NOT VERIFIED** | 遵守用户“正在玩，不要打扰”的约束，未重启或注入；v4.0.1 仅写入磁盘安装目录，下次用户自行重启后才加载。旧进程仍为 v4.0.0 加载版本。上线前/重启后应实机复测标题大小滑块在联机页/存档页/外观页均可拖动，并目视检查两种主题存档按钮启用/禁用区分。 |
+
+---
 
 ## 0-Z. v4.0.0 存档管理器与三栏 UI 测试（2026-12-27；离线自动化，非实机）
 

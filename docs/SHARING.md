@@ -8,7 +8,7 @@
 
 ## 1. 发布包应该包含什么
 
-运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1` 生成 `dist\TJ20Plus-v4.0.0.zip`。发布 ZIP 包含：
+运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1` 生成 `dist\TJ20Plus-v4.0.1.zip`。发布 ZIP 包含：
 
 - `Install.bat` / `Install.ps1` / `Uninstall.bat` / `Uninstall.ps1`
 - `tools\common.ps1`, `tools\build.ps1`, `tools\package.ps1`
@@ -17,8 +17,8 @@
 - `redist\UE4SS_v4.0.0.zip`（官方发布包，含其 LICENSE）与 `redist\LICENSE-UE4SS.txt`
 - `README.md`（完整英文）、`README.zh-CN.md`（完整中文）
 - `LICENSE`, `NOTICE.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`
-- `docs\TEST_REPORT.md`, `docs\ARCHITECTURE.md`, `docs\SHARING.md`, `docs\ModMenu-LOCAL-CHANGES.md`, `docs\RELEASE_NOTES_v4.0.0.md`
-- `docs\screenshots\panel-glass-v3.2-zh.jpg`（v3.2 外观页历史实机截图，截于 v3.2.0；v4.0.0 保留该外观并新增三栏标签，存档页尚无实机截图），以及历史截图 `panel-f3.jpg`、`panel-f3-en.jpg`
+- `docs\TEST_REPORT.md`, `docs\ARCHITECTURE.md`, `docs\SHARING.md`, `docs\ModMenu-LOCAL-CHANGES.md`, `docs\RELEASE_NOTES_v4.0.1.md`
+- `docs\screenshots\panel-glass-v3.2-zh.jpg`（v3.2 外观页历史实机截图，截于 v3.2.0；v4.0.0 保留该外观并新增三栏标签，存档页尚无实机截图；v4.0.1 界面修复仅保存本地、待下次启动确认），以及历史截图 `panel-f3.jpg`、`panel-f3-en.jpg`
 
 发布前运行 `tools\package.ps1`；它还会拒绝意外的 `dev_command.txt`，并检查 `main.lua` 不含测试钩子。
 
@@ -63,17 +63,17 @@ all-passengers-buckle-up, multiplayer-mod, ue4ss, ue4ss-mod, steam-demo,
 ```powershell
 # 先生成并记录哈希
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
-$zip = 'dist\TJ20Plus-v4.0.0.zip'
+$zip = 'dist\TJ20Plus-v4.0.1.zip'
 $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  TJ20Plus-v4.0.0.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ASCII
+"$hash  TJ20Plus-v4.0.1.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ASCII
 
 # 创建 release 并上传 ZIP 与校验文件
-& $gh release create v4.0.0 $zip "$zip.sha256" --verify-tag `
-  --title "TJ20Plus v4.0.0 — Six-Slot Save Manager + Tabbed Apple Glass UI" `
-  --notes-file docs\RELEASE_NOTES_v4.0.0.md
+& $gh release create v4.0.1 $zip "$zip.sha256" --verify-tag `
+  --title "TJ20Plus v4.0.1 — UI Usability Fixes" `
+  --notes-file docs\RELEASE_NOTES_v4.0.1.md
 ```
 
-也可在 GitHub 网页 **Releases → Draft a new release** 选择标签 `v4.0.0`，标题与说明复制 [RELEASE_NOTES_v4.0.0.md](RELEASE_NOTES_v4.0.0.md)，并上传 `dist\TJ20Plus-v4.0.0.zip` 与 `.sha256`。**不要把 ZIP 自身的哈希写进 ZIP 内**；哈希写在 Release 说明、`.sha256` 附件和最终回复中即可。v3.1.0 与 v2.0.0 的说明保留在各自的 RELEASE_NOTES 文件中作为历史记录。
+也可在 GitHub 网页 **Releases → Draft a new release** 选择标签 `v4.0.1`，标题与说明复制 [RELEASE_NOTES_v4.0.1.md](RELEASE_NOTES_v4.0.1.md)，并上传 `dist\TJ20Plus-v4.0.1.zip` 与 `.sha256`。**不要把 ZIP 自身的哈希写进 ZIP 内**；哈希写在 Release 说明、`.sha256` 附件和最终回复中即可。v3.1.0 与 v2.0.0 的说明保留在各自的 RELEASE_NOTES 文件中作为历史记录。
 
 发布后确认：
 
@@ -85,7 +85,7 @@ $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant
 ## 4. 版本/兼容性声明模板
 
 ```text
-TJ20Plus v4.0.0 — six-slot save manager and Play / Saves / Appearance tabs
+TJ20Plus v4.0.1 — UI usability fixes (size slider layering + save-button states)
 Game build tested: v1.0.0-27472029 (Steam Demo, AppID 5734740)
 Loader: RE-UE4SS v4.0.0 (bundled, MIT)
 UI framework: self-contained AppleUI (MIT) with real UMG BackgroundBlur; ModMenu v1.4.0 (MIT) input backend

@@ -24,7 +24,7 @@ try {
     $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
     $supported = '02EFD8BA20A441A63B78250D552BBC270397A8C71C5A9C895247319E8D5F0406'
     if ($hash -ne $supported) {
-        Write-Warning "This executable is not the build tested for TJ20Plus v4.0.0 (v1.0.0-27472029). Installation can continue, but Apply will refuse to patch unknown memory signatures."
+        Write-Warning "This executable is not the build tested for TJ20Plus v4.0.1 (v1.0.0-27472029). Installation can continue, but Apply will refuse to patch unknown memory signatures."
         Write-Host "Detected SHA-256: $hash"
     }
 

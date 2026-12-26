@@ -18,7 +18,7 @@ Raise the room limit from the vanilla **6** players to **6–20** (default **20*
 
 ## Quick start
 
-1. Download the latest **`TJ20Plus-v4.0.0.zip`** from the [Releases](../../releases/latest) page.
+1. Download the latest **`TJ20Plus-v4.0.1.zip`** from the [Releases](../../releases/latest) page.
 2. Fully exit _ALL PASSENGERS BUCKLE UP_.
 3. Extract the ZIP to a normal folder outside the game directory (for example, Desktop).
 4. Double-click **`Install.bat`**.
@@ -37,6 +37,7 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 - **Scale everything from 20% to 300%** — the **Interface size** slider at the top-right of the panel live-scales the entire panel, including blur, rounded shapes, icons, fields and text together, with a live percentage. Values persist as `uiscale=` and restore on launch; 100% is the v3.1.0 default size.
 - **Drag the header to move the panel** — hold the title/header area and drag to any position. The size-slider strip always stays reachable; when the whole panel fits on screen it is clamped fully on-screen, and when zoomed larger than the display you can still reach the slider to shrink it again.
 - **Built-in six-slot save manager (v4.0.0)** — on the **Saves** tab you can **New**, **Load**, **Overwrite** or **Delete** each of six slots; load, overwrite and delete ask for a second click to confirm. It saves 13 whitelisted key values (day, money, upgrades, rescue lines, quota progress, flights left, cycle, biome/sky, selected contract and fired flag), verifies every field after writing and rolls back on failure. See [Save management](#4-save-management-v400).
+- **UI usability fixes (v4.0.1)** — the header **Interface size** slider now accepts mouse dragging on every tab (its ZOrder 1200 sits above the page canvases), and save actions now use clearly distinct enabled vs disabled materials, labels and hairline rims in both Light and Dark themes.
 - **Organised tabs (v4.0.0)** — the panel is split into **Play** (player limit + Apply/Reset), **Saves** (slot library) and **Appearance** (theme, language, hotkey, glass opacity). The Interface size slider and close button stay in the header on every tab.
 - **Bilingual UI** — complete **简体中文** and **English** text. Default **Auto** follows the game language; you can also select a language manually and it is remembered.
 - **Rebindable hotkey** — choose F1–F12, A–Z, 0–9 or Space. Press `Esc` to cancel recording. The new key works immediately and persists across restarts.
@@ -53,7 +54,7 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 | Steam AppID | `5734740` |
 | Platform | Windows 10 / 11 x64 |
 | Mod loader | RE-UE4SS **v4.0.0** (bundled in the release ZIP) |
-| Mod version | TJ20Plus **v4.0.0** |
+| Mod version | TJ20Plus **v4.0.1** |
 | Author | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
 Other game builds are **not** claimed to be compatible. The native helper refuses to patch unknown signatures; meanwhile the purely Lua UI can still be opened.
@@ -166,7 +167,7 @@ You can edit the file in Notepad while the game is closed; normally you never ne
 
 ### Option A — one-click installer (recommended)
 
-1. Download `TJ20Plus-v4.0.0.zip` from [Releases](../../releases/latest) and extract it.
+1. Download `TJ20Plus-v4.0.1.zip` from [Releases](../../releases/latest) and extract it.
 2. Exit the game completely.
 3. Run `Install.bat`.
    - Locates Steam and the demo automatically.
@@ -227,6 +228,9 @@ TJ20Plus is tested on the real game installation, not only analysed statically. 
 | v4.0.0 real `main.lua` save flow | **Passed (offline automation)** | Real `main.lua` + `SaveManager.lua` with mocked game objects drove 34 view updates/callbacks: new save, two-click confirmed load, overwrite keeping `.bak`, full-library guard, two-stage delete, corrupt/invalid cases, outside-lounge guard, load-time rollback, language and ticker smoke. Result `MAIN_SAVE_HARNESS_OK 34 views; 2 exec calls` |
 | v4.0.0 three-tab UI build, switching and close (real `AppleUI.lua`) | **Passed (offline UMG mock)** | Real `main.lua` + real `AppleUI.lua` loaded against a recording UMG engine mock: built 377 objects, 24 controls and 155 visual bindings; three page switches, language/theme cycles, `Refresh`, open and close produced no Lua, binding or callback error. Result `APPLEUI_LIVE_MOCK_OK objects=377` |
 | v4.0.0 live pixels, real mouse clicks and an in-game load success message | **Not verified in this session** | The user was playing throughout implementation; per the request not to interrupt, the running game was not restarted or injected. Only the on-disk mod files are updated, so the new UI loads on the next launch. The offline mock is not a substitute for a live visual check; after restarting, look for `UI ready`, `tabs ready`, all three page-ready log lines and the Save tab |
+| v4.0.1 header size-slider layering + model regression | **Passed (offline UMG mock)** | Updated `tests/test_appleui_live_mock.py`: `V401_REGRESSIONS_OK sliderZ=1200 uiScale=1.80 leftDelta=496.0`; asserts the native Slider ZOrder is 1200, above all three page canvases, native value 1.8 updates `uiScale`, label `180%` and moves the frame; `APPLEUI_LIVE_MOCK_OK objects=385` |
+| v4.0.1 enabled/disabled save-action tokens in Light + Dark | **Passed (token-level offline check)** | Mock assertions require disabled background, label and rim to differ from every enabled action/accent in both themes; enabled neutral and destructive fills are stronger than disabled. Not a pixel or real-game contrast measurement |
+| v4.0.1 post-fix real mouse drag / save buttons | **Not verified in this session** | User was actively playing and asked not to be disturbed; no restart, injection or input was sent. Only the on-disk files are v4.0.1; the running process keeps its previously loaded scripts until the next user-initiated launch |
 | Two Steam accounts, >6 players and late join end-to-end | **Not verified locally** | Only one Steam account is available; a second instance on the same account stops at “Connecting to Steam…”. We do not claim unverified multiplayer success |
 
 ### About late join and the remaining risk
@@ -302,7 +306,7 @@ This release targets the Steam demo build `1.0.0-27472029`. Other builds are not
 ├─ helper_src/TJ20Helper.cs         C# source of the native helper
 ├─ redist/UE4SS_v4.0.0.zip          unmodified official UE4SS release + its license
 ├─ docs/
-│  ├─ RELEASE_NOTES_v4.0.0.md       v4.0.0 release notes
+│  ├─ RELEASE_NOTES_v4.0.1.md       v4.0.1 release notes
 │  ├─ TEST_REPORT.md                test evidence and limitations
 │  ├─ ARCHITECTURE.md               reverse-engineering notes, RVAs, why two patches
 │  ├─ ModMenu-LOCAL-CHANGES.md      every local modification to vendored ModMenu
@@ -310,7 +314,7 @@ This release targets the Steam demo build `1.0.0-27472029`. Other builds are not
 │  └─ screenshots/                  real Chinese and English panel screenshots
 └─ tools/
    ├─ build.ps1                     rebuild TJ20Helper.exe from source
-   └─ package.ps1                   create dist/TJ20Plus-v4.0.0.zip and its SHA-256
+   └─ package.ps1                   create dist/TJ20Plus-v4.0.1.zip and its SHA-256
 ```
 
 ## Build and package from source
@@ -323,7 +327,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1` rebuilds `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe` from `helper_src\TJ20Helper.cs`.
-- `tools\package.ps1` produces `dist\TJ20Plus-v4.0.0.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
+- `tools\package.ps1` produces `dist\TJ20Plus-v4.0.1.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
 - Lua files are plain text interpreted by UE4SS; they need no compilation.
 
 ## Contributing, security and license

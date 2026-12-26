@@ -94,6 +94,26 @@ local THEMES = {
         buttonSecondary = rgba(120, 120, 128, 0.15),
         buttonSecondaryHover = rgba(120, 120, 128, 0.24),
         buttonSecondaryText = rgb("#1D1D1F"),
+        -- Saves-page action states. Disabled controls are deliberately neutral
+        -- and quiet; every enabled control has a saturated, distinct material.
+        saveDisabledBg = rgba(120, 120, 128, 0.085),
+        saveDisabledStroke = rgba(60, 60, 67, 0.10),
+        saveDisabledText = rgb("#86868B"),
+        saveLoadBg = rgba(0, 122, 255, 0.16),
+        saveLoadHover = rgba(0, 122, 255, 0.24),
+        saveLoadPressed = rgba(0, 122, 255, 0.31),
+        saveLoadStroke = rgba(0, 122, 255, 0.55),
+        saveLoadText = rgb("#0051C3"),
+        saveOverwriteBg = rgba(120, 120, 128, 0.22),
+        saveOverwriteHover = rgba(120, 120, 128, 0.32),
+        saveOverwritePressed = rgba(120, 120, 128, 0.16),
+        saveOverwriteStroke = rgba(60, 60, 67, 0.28),
+        saveOverwriteText = rgb("#1D1D1F"),
+        saveDeleteBg = rgba(255, 59, 48, 0.14),
+        saveDeleteHover = rgba(255, 59, 48, 0.23),
+        saveDeletePressed = rgba(255, 59, 48, 0.31),
+        saveDeleteStroke = rgba(255, 59, 48, 0.46),
+        saveDeleteText = rgb("#D70015"),
         successDot = rgb("#34C759"),
         successText = rgb("#248A3D"),
         successTint = rgba(52, 199, 89, 0.14),
@@ -131,6 +151,26 @@ local THEMES = {
         buttonSecondary = rgba(255, 255, 255, 0.10),
         buttonSecondaryHover = rgba(255, 255, 255, 0.18),
         buttonSecondaryText = rgb("#F5F5F7"),
+        -- Dark-theme states are independently tuned for smoked glass; disabled
+        -- controls recede into the surface while enabled controls stay legible.
+        saveDisabledBg = rgba(255, 255, 255, 0.045),
+        saveDisabledStroke = rgba(255, 255, 255, 0.065),
+        saveDisabledText = rgb("#77777E"),
+        saveLoadBg = rgba(10, 132, 255, 0.28),
+        saveLoadHover = rgba(10, 132, 255, 0.38),
+        saveLoadPressed = rgba(10, 132, 255, 0.49),
+        saveLoadStroke = rgba(100, 181, 255, 0.76),
+        saveLoadText = rgb("#64B5FF"),
+        saveOverwriteBg = rgba(255, 255, 255, 0.17),
+        saveOverwriteHover = rgba(255, 255, 255, 0.27),
+        saveOverwritePressed = rgba(255, 255, 255, 0.12),
+        saveOverwriteStroke = rgba(255, 255, 255, 0.30),
+        saveOverwriteText = rgb("#F5F5F7"),
+        saveDeleteBg = rgba(255, 69, 58, 0.22),
+        saveDeleteHover = rgba(255, 69, 58, 0.33),
+        saveDeletePressed = rgba(255, 69, 58, 0.43),
+        saveDeleteStroke = rgba(255, 117, 108, 0.62),
+        saveDeleteText = rgb("#FF8A80"),
         successDot = rgb("#30D158"),
         successText = rgb("#5DE07C"),
         successTint = rgba(48, 209, 88, 0.16),
@@ -943,7 +983,11 @@ local function build()
         local slider = nil
         local sok = pcall(function() slider = construct("Slider", S.panel) end)
         if sok and slider then
-            canvasAdd(S.panel, slider, ux, 120, uw, 30, nextZ())
+            -- Keep this native Slider ABOVE the three page canvases that are
+            -- created later with nextZ(). Those full-page canvases otherwise
+            -- sit on top of the header strip and swallow its mouse input.
+            -- 1200 is also above all transparent addHit overlays (900 + serial).
+            canvasAdd(S.panel, slider, ux, 120, uw, 30, 1200)
             pcall(function() slider:SetMinValue(0.2) end)
             pcall(function() slider:SetMaxValue(3.0) end)
             pcall(function() slider:SetStepSize(0.01) end)
@@ -1253,36 +1297,46 @@ local function build()
         local bg = addImage(S.panel, bx, SBY, SBW, SBH, 15, function(T)
             local c = S.byId["save_" .. id]
             if not saveOn(id) then
-                if id == "new" then return withAlpha(T.accent, 0.30) end
-                return withAlpha(T.iconBg, 0.55)
+                return T.saveDisabledBg
             end
             if id == "new" then
                 if c and c.down then return T.accentPressed end
                 if c and c.hover then return T.accentHover end
                 return T.accent
             elseif id == "load" then
-                if c and c.down then return withAlpha(T.accent, 0.28) end
-                if c and c.hover then return withAlpha(T.accent, 0.20) end
-                return T.accentSoft
+                if c and c.down then return T.saveLoadPressed end
+                if c and c.hover then return T.saveLoadHover end
+                return T.saveLoadBg
             elseif id == "overwrite" then
-                if c and (c.hover or c.down) then return T.buttonSecondaryHover end
-                return T.buttonSecondary
+                if c and c.down then return T.saveOverwritePressed end
+                if c and c.hover then return T.saveOverwriteHover end
+                return T.saveOverwriteBg
             else
-                if c and (c.hover or c.down) then return T.dangerTint end
-                return withAlpha(T.dangerTint, 0.72)
+                if c and c.down then return T.saveDeletePressed end
+                if c and c.hover then return T.saveDeleteHover end
+                return T.saveDeleteBg
             end
         end)
+        -- A hairline rim makes every enabled action read as a real button even
+        -- over bright or coloured gameplay; disabled actions have no accent rim.
+        local rim = addOutline(S.panel, bx, SBY, SBW, SBH, 15, function(T)
+            if not saveOn(id) then return T.saveDisabledStroke end
+            if id == "new" then return withAlpha(T.accent, 0.0) end
+            if id == "load" then return T.saveLoadStroke end
+            if id == "overwrite" then return T.saveOverwriteStroke end
+            return T.saveDeleteStroke
+        end)
         local label = addCenterText(S.panel, bx + SBW / 2, SBY + SBH / 2, "", 14, function(T)
+            if not saveOn(id) then return T.saveDisabledText end
             if id == "new" then return T.accentText end
-            if not saveOn(id) then return T.textTertiary end
-            if id == "load" then return T.accent end
-            if id == "delete" then return T.dangerText end
-            return T.buttonSecondaryText
+            if id == "load" then return T.saveLoadText end
+            if id == "overwrite" then return T.saveOverwriteText end
+            return T.saveDeleteText
         end, true)
         S.texts[def.labelKey] = label
         addHit("save_" .. id, bx, SBY, SBW, SBH, function() M.RequestSaveAction(id) end, {
             enabled = function() return saveOn(id) end,
-            scaleWidgets = { bg, label }, pressedScale = 0.96,
+            scaleWidgets = { bg, rim, label }, pressedScale = 0.96,
         })
     end
     S.texts.savesHint = addText(S.panel, PAD, 712, INNER, 50, "", 12, "textTertiary", { wrap = true })
@@ -1292,7 +1346,7 @@ local function build()
     S.panel = panelRoot
     addImage(S.panel, PAD, 790, INNER, 1, 0, "divider")
     S.texts.footer = addText(S.panel, PAD + 2, 796, INNER - 150, 16, "", 12, "textTertiary", {})
-    S.texts.version = addText(S.panel, W - PAD - 175, 796, 173, 16, "TJ20Plus · v4.0.0", 12, "textTertiary", { right = true })
+    S.texts.version = addText(S.panel, W - PAD - 175, 796, 173, 16, "TJ20Plus · v4.0.1", 12, "textTertiary", { right = true })
 
     -- Header drag surface: title/subtitle area, stopping before the close
     -- button and the quick-action strip. invisible to the eye, not to input.

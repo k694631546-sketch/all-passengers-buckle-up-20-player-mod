@@ -18,7 +18,7 @@
 
 ## 快速开始
 
-1. 从 [Releases](../../releases/latest) 页面下载 **`TJ20Plus-v4.0.0.zip`**。
+1. 从 [Releases](../../releases/latest) 页面下载 **`TJ20Plus-v4.0.1.zip`**。
 2. **完全退出**《ALL PASSENGERS BUCKLE UP》。
 3. 把 ZIP 解压到游戏目录以外的普通文件夹（例如桌面）。
 4. 双击 **`Install.bat`**。
@@ -37,6 +37,7 @@
 - **整体缩放 20%–300%**：面板顶部右侧的「界面大小」滑块实时缩放整个面板——背景模糊、圆角、图标、输入框、文字与控件同步缩放，并显示当前百分比。范围 20%–300%（相对于 v3.1.0 的默认大小），数值以 `uiscale=` 自动保存、启动自动恢复。
 - **拖动顶部自由移动**：按住面板顶部的标题区域拖动即可移动面板；顶部的「界面大小」滑块始终保持可见，不会因为放大后找不到或移出屏幕。整块面板在屏幕放得下时自动限制在屏幕内；超过屏幕尺寸时仍保证可从顶部滑块随时缩小。
 - **内置六槽位存档管理器（v4.0.0）**：在「存档」页可对 6 个槽位执行新增、读取、覆盖、删除；读取／覆盖／删除均需连续两次确认。保存游戏的关键数值进度（天数、金钱、升级、救援线、配额进度、剩余航班、周期、生态区、天空与已选合同等 13 项），读取后逐项回读验证并在失败时回滚。详见[存档管理](#4-存档管理v400)。
+- **界面可用性修复（v4.0.1）**：顶部「界面大小」滑块固定在页面 Canvas 之上（ZOrder 1200），在「联机／存档／外观」任一页都能用鼠标直接拖动；存档按钮重新设计浅色／深色操作状态令牌，禁用态为弱化中性材质与灰字、无彩色描边，启用态的新建／读取／覆盖／删除各有明确的底色、文字与细边对比。
 - **顶部标签分区，界面不堆叠（v4.0.0）**：面板按「联机」「存档」「外观」三页组织；人数上限在「联机」页，存档在「存档」页，主题／语言／快捷键／玻璃透明度在「外观」页；界面大小滑块与关闭按钮始终固定在标题栏。
 - **完整中英双语界面**：默认「自动」跟随游戏语言；也可手动选「简体中文」或「English」，选择会被记住。
 - **可自由改键**：支持 **F1–F12、A–Z、0–9、空格**；录制时按 `Esc` 取消。新按键立即生效，重启后保持。
@@ -53,7 +54,7 @@
 | Steam AppID | `5734740` |
 | 平台 | Windows 10 / 11 x64 |
 | 模组加载器 | RE-UE4SS **v4.0.0**（发布 ZIP 已内置） |
-| 模组版本 | TJ20Plus **v4.0.0** |
+| 模组版本 | TJ20Plus **v4.0.1** |
 | 作者 | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
 **不承诺兼容其他游戏构建。** 遇到未知版本时，原生辅助程序会拒绝打补丁；纯 Lua 的界面仍可打开。
@@ -168,7 +169,7 @@ uiscale=100
 
 ### 方式 A：一键安装（推荐）
 
-1. 从 [Releases](../../releases/latest) 下载 `TJ20Plus-v4.0.0.zip` 并解压。
+1. 从 [Releases](../../releases/latest) 下载 `TJ20Plus-v4.0.1.zip` 并解压。
 2. 完全退出游戏。
 3. 双击 `Install.bat`。
    - 自动查找 Steam 与该 Demo；
@@ -229,6 +230,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 | v4.0.0 真实 `main.lua` 存档流程 | **通过（离线自动化）** | 以真实 `main.lua` + `SaveManager.lua` 加模拟游戏对象驱动 34 个界面视图与回调：新建、二次确认读取、覆盖保留 `.bak`、满槽禁用、两段式删除、14 个非法/损坏场景、休息室外禁用保护、读取时回滚、语言与计时器；结果为 `MAIN_SAVE_HARNESS_OK 34 views; 2 exec calls` |
 | v4.0.0 三栏 UI 构建、切页与关闭（真实 `AppleUI.lua`） | **通过（离线 UMG 模拟）** | 真实 `main.lua` + 真实 `AppleUI.lua` 在记录式 UMG 引擎桩中加载：构建 377 个对象、24 个控件、155 个显示绑定；三页切换、双语/主题切换、`Refresh`、展开与关闭全程无 Lua/绑定/回调错误；结果为 `APPLEUI_LIVE_MOCK_OK objects=377` |
 | v4.0.0 实机视觉、真实鼠标点击与游戏内读档成功提示 | **本机未验证** | 调研与实现期间用户正在游玩，按“不要打扰正常游戏”的要求没有重启或注入运行中的游戏；仅更新磁盘上的模组文件，因此新界面需下次启动后才加载。离线模拟不能替代像素级实机确认，请以重启后日志中的 `UI ready`、`tabs ready`、三个页面 ready 与「存档」页为准 |
+| v4.0.1 标题大小滑块层级＋模型回归 | **通过（离线 UMG 模拟）** | 更新 `tests/test_appleui_live_mock.py`：`V401_REGRESSIONS_OK sliderZ=1200 uiScale=1.80 leftDelta=496.0`；断言原生 Slider 的 ZOrder=1200 高于三个页面 Canvas，原生值 1.8 会更新 `uiScale`、标签 `180%` 并触发重排；`APPLEUI_LIVE_MOCK_OK objects=385` |
+| v4.0.1 浅色＋深色存档操作按钮启用／禁用令牌 | **通过（离线令牌级检查）** | 引擎桩断言两套主题中禁用态背景、文字、描边分别与所有启用操作／强调色不同；启用态中性及警示背景不透明度高于禁用态。该检查不是实机像素或对比度测量 |
+| v4.0.1 修复后的实机鼠标拖动／存档按钮 | **本轮未验证** | 用户正在正常游玩并要求不要打扰；没有重启、停止、注入或发送输入。仅把磁盘文件更新为 v4.0.1，运行中的进程仍使用启动时加载的脚本，待下一次自行启动后生效 |
 | 两个 Steam 账号、6 人以上与中途加入端到端 | **本机未验证** | 本机只有一个 Steam 账号；同账号启动第二个游戏进程停在“正在连接 Steam…”。我们不会把未实际联机的部分说成已成功 |
 
 ### 中途加入的剩余风险说明
@@ -304,7 +308,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 ├─ helper_src/TJ20Helper.cs         原生辅助程序的 C# 源码
 ├─ redist/UE4SS_v4.0.0.zip          官方 UE4SS v4.0.0 发布包及许可证
 ├─ docs/
-│  ├─ RELEASE_NOTES_v4.0.0.md       v4.0.0 发布说明
+│  ├─ RELEASE_NOTES_v4.0.1.md       v4.0.1 发布说明
 │  ├─ TEST_REPORT.md                实测证据与限制
 │  ├─ ARCHITECTURE.md               逆向笔记、RVA、为何要打两处补丁
 │  ├─ ModMenu-LOCAL-CHANGES.md      ModMenu 的全部本地修改
@@ -312,7 +316,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 │  └─ screenshots/                  真实中文与英文面板截图
 └─ tools/
    ├─ build.ps1                     从源码重建 TJ20Helper.exe
-   └─ package.ps1                   生成 dist/TJ20Plus-v4.0.0.zip 及 SHA-256
+   └─ package.ps1                   生成 dist/TJ20Plus-v4.0.1.zip 及 SHA-256
 ```
 
 ## 从源码构建与打包
@@ -325,7 +329,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1`：由 `helper_src\TJ20Helper.cs` 重建 `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe`。
-- `tools\package.ps1`：生成 `dist\TJ20Plus-v4.0.0.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
+- `tools\package.ps1`：生成 `dist\TJ20Plus-v4.0.1.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
 - Lua 文件由 UE4SS 直接解释，无需编译。
 
 ## 贡献、安全与许可
