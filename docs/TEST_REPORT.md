@@ -1,4 +1,4 @@
-# TJ20Plus v3.2.0 测试报告（含 v3.1.0 / v3.0.0 / v2.0.0 历史实测记录）
+# TJ20Plus v3.2.1 测试报告（含 v3.2.0 / v3.1.0 / v3.0.0 / v2.0.0 历史实测记录）
 
 测试日期：2026-12-26（Asia/Singapore，UTC+8）  
 环境：Windows x64；Steam 正版 **ALL PASSENGERS BUCKLE UP Demo**，AppID `5734740`，游戏构建 **v1.0.0-27472029**  
@@ -11,7 +11,17 @@
 | 原版 `TrashJet-Win64-Shipping.exe`（未修改磁盘文件） | `02EFD8BA20A441A63B78250D552BBC270397A8C71C5A9C895247319E8D5F0406` |
 | 官方 `UE4SS_v4.0.0.zip` | `251AD0D1381A241750E036F5918CBF2B5D7EC58EBC608CB2DD09D459D0C81E45` |
 | `TJ20Helper.exe`（最终源码重建，随开源发布包） | `7AE9DFDEC5C03081C86CFCCA343266AF0B0F88D4A92D77A819CCE93F51B6F8A5` |
-| 最终 `TJ20Plus-v3.2.0.zip` | 打包后写入最终交付说明（同目录 `.sha256` 文件） |
+| 最终 `TJ20Plus-v3.2.1.zip` | 见发布目录 `dist/` 同名 `.sha256` 文件及最终回复 |
+
+## 0-A. v3.2.1 滑块拖拽反馈修复测试（2026-12-26，当前发布）
+
+| 编号 | 项目 | 结果 | 证据 / 说明 |
+|---|---|---|---|
+| V321-1 | 拖动中按起始轨道快照映射（不复用随面板变化的轨道几何） | **PASS（实机，用户真实拖动）** | `AppleUI.lua` 在按下时记录 `trackX/width/value` 与起始指针；`keyPressed` 后每 16ms 只按 `(pointerX - dragLeft) / dragWidth` 计算新值，并立即回写原生滑块以屏蔽 UMG 旧反馈。16:49:38 第一轮日志：`ui size drag start pointerX=1311.6 ... trackX=1242.0 width=236.0 value=1.00` → `ui size drag end value=1.04 changes=129 range=0.20..3.00`。全程 129 次连续变化覆盖整个 20%–300% 范围，无跳变失控、无崩溃；松手值 104% 与范围终点一致。 |
+| V321-2 | 从高比例向左缩小（原缺陷场景：瞬间变大到 300%） | **PASS（实机）** | 16:49:50 第二轮在 104% 重新按下（轨道快照 `trackX=1230.7 width=245.4 value=1.04`）；拖到 16:49:52 `ui size drag end value=0.72 changes=17 range=0.71..1.04`。只产生 17 个单调范围在 71%–104% 的小步长值，最终平滑缩小到 **72%**；未出现 300%。`config.txt` 随后写入 `uiscale=72`。 |
+| V321-3 | 真实鼠标按键在拖拽滑条时的原始状态读取与降级 | **PASS（实机）** | 记录 `ui size drag input rawApi=true rawDown=false widgetDown=true`：`IsInputKeyDown(LeftMouseButton)` 在本作拖动原生 USlider 时不报告按下，因此额外以 `Input.WidgetIsDown(us.slider)`（`IsPressed`/`HasMouseCapture`）作为按住判据；拖拽逻辑据此启动并持续生效。两轮真实拖动均记录了 start/input/end 且结束后日志停止更新，未卡死；`M.Close` 同时清理捕获与拖拽状态。 |
+| V321-4 | 拖出轨道、松手保护与正常点击兼容 | **PASS（代码审查 + 实机覆盖）** | 起始轨道快照一次，拖动中指针移出快照矩形仅 clamp 在 0..1；松手后 0.25s guard 内忽略原生滑块的滞后值并回写权威值。非拖动时仍接受原生滑块点击/键盘值。代码审查确认；真实拖动采样覆盖两端（20%、300%）与多次中间值。 |
+| V321-5 | v3.2.1 成品 ZIP 干净目录安装＋卸载 | **PASS** | 对 `C:\Users\Public\TJ20Plus-test-v321` 的假游戏目录：`Install.ps1 -NoPause` 成功安装内置 RE-UE4SS；写入 `TJ20Plus : 1`、`enabled.txt`；`main.lua` 为 `ab5dec27...`、`AppleUI.lua` 为 `3a5aa411...`，均与包内一致；默认 `uiscale=100`；无嵌套 `lib\lib`。随后 `Uninstall.ps1` 移除模组目录和 `mods.txt` 条目并保留 `UE4SS.dll`。另一次 `C:\ProgramData` 路径尝试因 Windows ACL 拒绝写 `dwmapi.dll` 在解压前失败，属于测试目录权限问题而非安装器缺陷。成品 ZIP 72 项 CRC 与 SHA-256 校验通过、全部文本 UTF-8 无 BOM、无日志/钩子 |
 
 ## 0. v3.2.0 界面大小与拖动测试记录（2026-12-26）
 

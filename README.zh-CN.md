@@ -12,13 +12,13 @@
 
 > **English TL;DR:** An open-source UE4SS multiplayer mod for the Steam demo of _ALL PASSENGERS BUCKLE UP_. Press **F3** in game to raise the room limit from 6 up to **20** (default 20) and let friends **join flights already in progress** while seats are open. Extract the release ZIP, run `Install.bat`, launch through Steam. Full English guide: **[README.md](README.md)**.
 
-![TJ20Plus v3.2.0 Apple 玻璃面板——简体中文，界面大小 77%](docs/screenshots/panel-glass-v3.2-zh.jpg)
+![TJ20Plus v3.2 Apple 玻璃面板——简体中文，界面大小 77%](docs/screenshots/panel-glass-v3.2-zh.jpg)
 
-*v3.2.0 实机截图（浅色主题、界面大小 77%）：顶部「界面大小」滑块可整体缩放框体与文字；**直接拖动面板顶部即可移动面板**。旧版 v2 截图保留在 [panel-f3.jpg](docs/screenshots/panel-f3.jpg)（中文）与 [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg)（英文）作为历史记录。*
+*v3.2 界面实机截图（截于 v3.2.0；v3.2.1 布局完全相同）（浅色主题、界面大小 77%）：顶部「界面大小」滑块可整体缩放框体与文字；**直接拖动面板顶部即可移动面板**。旧版 v2 截图保留在 [panel-f3.jpg](docs/screenshots/panel-f3.jpg)（中文）与 [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg)（英文）作为历史记录。*
 
 ## 快速开始
 
-1. 从 [Releases](../../releases/latest) 页面下载 **`TJ20Plus-v3.2.0.zip`**。
+1. 从 [Releases](../../releases/latest) 页面下载 **`TJ20Plus-v3.2.1.zip`**。
 2. **完全退出**《ALL PASSENGERS BUCKLE UP》。
 3. 把 ZIP 解压到游戏目录以外的普通文件夹（例如桌面）。
 4. 双击 **`Install.bat`**。
@@ -51,7 +51,7 @@
 | Steam AppID | `5734740` |
 | 平台 | Windows 10 / 11 x64 |
 | 模组加载器 | RE-UE4SS **v4.0.0**（发布 ZIP 已内置） |
-| 模组版本 | TJ20Plus **v3.2.0** |
+| 模组版本 | TJ20Plus **v3.2.1** |
 | 作者 | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
 **不承诺兼容其他游戏构建。** 遇到未知版本时，原生辅助程序会拒绝打补丁；纯 Lua 的界面仍可打开。
@@ -84,7 +84,7 @@
 - 主机必须安装 TJ20Plus。进入 6 人以上房间的所有玩家都**强烈建议安装相同模组版本并使用相同游戏版本**；未安装模组的原版客户端加入 12–20 人房间的情况未经验证。
 - 超过 6 人后的座位、任务、HUD、语音与带宽稳定性超出原版测试范围。建议先让 **8–10 人**试飞，再逐步组织 20 人航班。
 
-### 3. 调整界面大小与位置（v3.2.0）
+### 3. 调整界面大小与位置（v3.2.1）
 
 - **大小**：拖动面板顶部右侧的「界面大小」滑块，可在 **20%–300%** 间调整；框体、圆角玻璃、图标、文字和全部控件作为一个整体同步缩放。拖动时顶部标签实时显示百分比，松手后写入 `uiscale=`，重启游戏自动恢复。
 - **移动**：在面板顶部标题区域按住鼠标左键拖动，即可把面板移到任意位置；拖动的是顶部空白／标题区域，不会误触关闭按钮或快捷操作。
@@ -135,7 +135,7 @@ uiscale=100
 
 ### 方式 A：一键安装（推荐）
 
-1. 从 [Releases](../../releases/latest) 下载 `TJ20Plus-v3.2.0.zip` 并解压。
+1. 从 [Releases](../../releases/latest) 下载 `TJ20Plus-v3.2.1.zip` 并解压。
 2. 完全退出游戏。
 3. 双击 `Install.bat`。
    - 自动查找 Steam 与该 Demo；
@@ -189,9 +189,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 | 移除测试后门并验证正式安装 | **通过** | 正式版无 `dev_command`/测试钩子；安装的 `main.lua` 与源码一致 |
 | Apple 玻璃 UI（v3.0.0）——圆角玻璃、浅色／深色／自动主题、语言与快捷键行 | **通过** | 在真实游戏中构建并操作；`TJ20Plus.log` 记录 `glass ready` 与 `settings rows ready`，无界面报错 |
 | 真实背景模糊＋玻璃透明度滑块（v3.1.0） | **通过** | 实机日志 `glass slider ready`；控件/绑定计数由 68 增至 76；拖动滑块后 `config.txt` 写入 `glassopacity=95`，游戏保持稳定 |
-| 整体缩放滑块 20%–300%＋字体同步缩放（v3.2.0） | **通过** | 真实拖动测试覆盖 164%、118%、77%；`config.txt` 记录 `uiscale=24/77`，重启后自动按保存值 77% 正常显示；控件/绑定计数 76 → 81，日志无 `tick error` |
-| 拖动面板顶部移动（v3.2.0） | **通过** | 真实鼠标拖动日志 `drag start/moving/end` 坐标随指针连续变化，截图确认面板移动到新位置；边界保护修正版已重启加载并经代码核算，尚未再次用真实鼠标拖动测量 |
-| v3.2.0 成品 ZIP 一次性目录安装冒烟 | **通过（安装）** | 成品 ZIP 解压后执行 `Install.ps1 -GameDir <%TEMP% 下的一次性目录> -NoPause`，内置 UE4SS 与模组共 64 个文件安装成功，写入 `TJ20Plus : 1`，模组已启用，`AppleUI.lua` 哈希与包内一致，默认配置 `uiscale=100`；真游戏正在运行，`Uninstall.ps1` 按设计拒绝卸载，故未重复卸载实测 |
+| 整体缩放滑块 20%–300%＋字体同步缩放（v3.2.1） | **通过** | v3.2.0 真实拖动覆盖 164%、118%、77%，`uiscale=24/77` 持久化且重启恢复 77%；v3.2.1 真实用户拖动复测：100% 拖遍 20%–300% 全程 129 次更新后松手 104%，再由 104% 向左平滑缩小到 **72%**（17 次更新，范围 71%–104%，未跳到 300%），`config.txt` 写入 `uiscale=72`，日志无 `tick error` |
+| 拖动面板顶部移动（v3.2.1） | **通过** | 真实鼠标拖动日志 `drag start/moving/end` 随指针连续变化，截图确认面板移动到新位置；v3.2.1 修复后用户还在 72% 比例下连续多次拖动面板。修正后的边界钳制已随重启加载并通过静态核算，未对每个百分比逐一穷举拖动 |
+| v3.2.1 成品 ZIP 干净目录安装＋卸载冒烟 | **通过** | 将发布 ZIP 解压后对假游戏目录 `C:\Users\Public\TJ20Plus-test-v321` 运行 `Install.ps1 ... -NoPause`：内置 RE-UE4SS 安装成功，写入 `TJ20Plus : 1`，模组已启用，`main.lua`／`AppleUI.lua` 的 SHA-256 与包内一致，默认 `uiscale=100`，且不存在残留的嵌套 `lib\lib`；随后 `Uninstall.ps1` 成功移除模组目录和 `mods.txt` 条目并保留 UE4SS。另一次对 `%ProgramData%` 的尝试在解压前被 Windows 文件夹 ACL 拒绝（不是安装器缺陷）；不把 `%TEMP%`／`%ProgramData%` 的尝试算作通过 |
 | 两个 Steam 账号、6 人以上与中途加入端到端 | **本机未验证** | 本机只有一个 Steam 账号；同账号启动第二个游戏进程停在“正在连接 Steam…”。我们不会把未实际联机的部分说成已成功 |
 
 ### 中途加入的剩余风险说明
@@ -268,7 +268,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 │  └─ screenshots/                  真实中文与英文面板截图
 └─ tools/
    ├─ build.ps1                     从源码重建 TJ20Helper.exe
-   └─ package.ps1                   生成 dist/TJ20Plus-v3.2.0.zip 及 SHA-256
+   └─ package.ps1                   生成 dist/TJ20Plus-v3.2.1.zip 及 SHA-256
 ```
 
 ## 从源码构建与打包
@@ -281,7 +281,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1`：由 `helper_src\TJ20Helper.cs` 重建 `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe`。
-- `tools\package.ps1`：生成 `dist\TJ20Plus-v3.2.0.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
+- `tools\package.ps1`：生成 `dist\TJ20Plus-v3.2.1.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
 - Lua 文件由 UE4SS 直接解释，无需编译。
 
 ## 贡献、安全与许可

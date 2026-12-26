@@ -12,13 +12,13 @@ Raise the room limit from the vanilla **6** players to **6–20** (default **20*
 
 > **中文简介：**《ALL PASSENGERS BUCKLE UP Demo》开源多人模组。在游戏里按 **F3**，可把原本 6 人的房间上限调到 **6–20 人**（默认 20 人），并保留进行中航班的空位，让后来者可以**中途加入**。安装只需解压后双击 `Install.bat`，无需 Thunderstore。完整中文说明请看 **[README.zh-CN.md](README.zh-CN.md)**。
 
-![TJ20Plus v3.2.0 Apple glass panel — Simplified Chinese at 77% size](docs/screenshots/panel-glass-v3.2-zh.jpg)
+![TJ20Plus v3.2 Apple glass panel — Simplified Chinese at 77% size](docs/screenshots/panel-glass-v3.2-zh.jpg)
 
-*Real in-game screenshot of **v3.2.0** (light theme, interface size 77%): the top-right **Interface size** slider scales the frame and text together, and dragging the panel header moves the whole panel. Earlier v2 screenshots remain available as [panel-f3.jpg](docs/screenshots/panel-f3.jpg) (Chinese) and [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg) (English).*
+*Real in-game screenshot of the **v3.2 UI** (captured on v3.2.0; identical layout in v3.2.1) (light theme, interface size 77%): the top-right **Interface size** slider scales the frame and text together, and dragging the panel header moves the whole panel. Earlier v2 screenshots remain available as [panel-f3.jpg](docs/screenshots/panel-f3.jpg) (Chinese) and [panel-f3-en.jpg](docs/screenshots/panel-f3-en.jpg) (English).*
 
 ## Quick start
 
-1. Download the latest **`TJ20Plus-v3.2.0.zip`** from the [Releases](../../releases/latest) page.
+1. Download the latest **`TJ20Plus-v3.2.1.zip`** from the [Releases](../../releases/latest) page.
 2. Fully exit _ALL PASSENGERS BUCKLE UP_.
 3. Extract the ZIP to a normal folder outside the game directory (for example, Desktop).
 4. Double-click **`Install.bat`**.
@@ -51,7 +51,7 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 | Steam AppID | `5734740` |
 | Platform | Windows 10 / 11 x64 |
 | Mod loader | RE-UE4SS **v4.0.0** (bundled in the release ZIP) |
-| Mod version | TJ20Plus **v3.2.0** |
+| Mod version | TJ20Plus **v3.2.1** |
 | Author | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
 Other game builds are **not** claimed to be compatible. The native helper refuses to patch unknown signatures; meanwhile the purely Lua UI can still be opened.
@@ -84,7 +84,7 @@ Tips:
 - The host must have TJ20Plus installed. Everyone playing in a room above 6 is strongly advised to use the **same mod and game version**; an unmodified client joining a 12–20 player flight has not been tested.
 - Stability with more than 6 players (seats, tasks, HUD updates, voice, bandwidth) is outside the vanilla-tested range. Try **8–10 players** first before organising a 20-player flight.
 
-### 3. Resize and move the panel (v3.2.0)
+### 3. Resize and move the panel (v3.2.1)
 
 - **Size** — drag the **Interface size** slider on the right of the top strip from **20% to 300%**. The rounded glass panel, blur, icons, input field, buttons and all text scale as one. The percentage label updates live, and the value is saved as `uiscale=` and restored on the next launch.
 - **Move** — press and hold the title/header area at the top of the panel and drag with the left mouse button. The drag surface stops before the Close button and quick-action strip, so those cannot be triggered by accident.
@@ -133,7 +133,7 @@ You can edit the file in Notepad while the game is closed; normally you never ne
 
 ### Option A — one-click installer (recommended)
 
-1. Download `TJ20Plus-v3.2.0.zip` from [Releases](../../releases/latest) and extract it.
+1. Download `TJ20Plus-v3.2.1.zip` from [Releases](../../releases/latest) and extract it.
 2. Exit the game completely.
 3. Run `Install.bat`.
    - Locates Steam and the demo automatically.
@@ -187,9 +187,9 @@ TJ20Plus is tested on the real game installation, not only analysed statically. 
 | Test hooks removed; installed clean build verified | **Passed** | No `dev_command`/test harness in the release; installed `main.lua` matches the source |
 | Apple-glass UI (v3.0.0) — rounded glass, light/dark/auto themes, language and hotkey rows | **Passed** | Built and exercised on the live game; `TJ20Plus.log` recorded `glass ready` and `settings rows ready` with no UI errors |
 | Real backdrop blur + glass opacity slider (v3.1.0) | **Passed** | Live log `glass slider ready`; control/binding count rose 68 → 76; dragging the slider persisted `glassopacity=95` to `config.txt` and the game stayed stable |
-| Whole-panel scale slider 20%–300% with synchronized text (v3.2.0) | **Passed** | Real drag tests covered 164%, 118% and 77%; `config.txt` recorded `uiscale=24/77`, and the saved 77% restored correctly after restart; control/binding count 76 → 81 with no `tick error` in the log |
-| Drag the header to move (v3.2.0) | **Passed** | Real-mouse drag logs show `drag start/moving/end` tracking the pointer and screenshots confirm the panel at new positions. The revised bounds clamp was loaded after restart and checked by code/maths; it has not yet been re-measured with a real mouse drag |
-| Final v3.2.0 ZIP clean-directory install smoke | **Passed (install)** | The release ZIP was extracted and `Install.ps1 -GameDir <throwaway folder under %TEMP%> -NoPause` installed the bundled UE4SS and 64 files, wrote `TJ20Plus : 1`, enabled the mod, matched the `AppleUI.lua` hash and produced default `uiscale=100`. Uninstall was not repeated because the real game was running (the script refuses to uninstall while the game is open, by design) |
+| Whole-panel scale slider 20%–300% with synchronized text (v3.2.1) | **Passed** | Real drag tests on v3.2.0 covered 164%, 118% and 77%; `uiscale=24/77` persisted and 77% restored after restart. v3.2.1 real-user drag retest: 100% → swept 20%–300% → released at 104% (129 updates); then 104% → **72%** (17 updates, 71%–104%, no snap to 300%). `config.txt` saved `uiscale=72`. No `tick error` in the log |
+| Drag the header to move (v3.2.1) | **Passed** | Real-mouse drag logs show `drag start/moving/end` tracking the pointer and screenshots confirm the panel at new positions, including repeated drags at 72% after the v3.2.1 fix. The revised on-screen bounds clamp loaded correctly after restart; not every percentage was exhaustively re-dragged |
+| Final v3.2.1 ZIP clean-directory install + uninstall smoke | **Passed** | Extracted release ZIP and ran `Install.ps1 -GameDir C:\Users\Public\TJ20Plus-test-v321 -NoPause` on a throwaway fake game directory: bundled RE-UE4SS installed, `TJ20Plus : 1` written, mod enabled, `main.lua`/`AppleUI.lua` SHA-256 matched the package, default `uiscale=100`, and no stray nested `lib\lib` existed. `Uninstall.ps1` then removed the mod folder and its `mods.txt` entry while preserving UE4SS. A separate `%ProgramData%` attempt was denied by Windows folder ACLs before extraction (not an installer defect); `%TEMP%`/`%ProgramData%` test runs are not claimed as passing |
 | Two Steam accounts, >6 players and late join end-to-end | **Not verified locally** | Only one Steam account is available; a second instance on the same account stops at “Connecting to Steam…”. We do not claim unverified multiplayer success |
 
 ### About late join and the remaining risk
@@ -266,7 +266,7 @@ This release targets the Steam demo build `1.0.0-27472029`. Other builds are not
 │  └─ screenshots/                  real Chinese and English panel screenshots
 └─ tools/
    ├─ build.ps1                     rebuild TJ20Helper.exe from source
-   └─ package.ps1                   create dist/TJ20Plus-v3.2.0.zip and its SHA-256
+   └─ package.ps1                   create dist/TJ20Plus-v3.2.1.zip and its SHA-256
 ```
 
 ## Build and package from source
@@ -279,7 +279,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1` rebuilds `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe` from `helper_src\TJ20Helper.cs`.
-- `tools\package.ps1` produces `dist\TJ20Plus-v3.2.0.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
+- `tools\package.ps1` produces `dist\TJ20Plus-v3.2.1.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
 - Lua files are plain text interpreted by UE4SS; they need no compilation.
 
 ## Contributing, security and license

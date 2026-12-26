@@ -676,4 +676,28 @@ function M.GetPointerXY()
     return GetPointerXY()
 end
 
+--- Raw mouse-button state, read straight from the PlayerController.  The
+--- mouse latch above only arms while a menu is open, so hosts that need to
+--- follow a drag across a changing widget need this independent of hover or
+--- UMG capture state.
+---@param name string|nil UE key name; defaults to "LeftMouseButton"
+---@return boolean
+local pointerKeyCache = {}
+function M.IsPointerButtonDown(name)
+    name = name or LMB_UE_NAME
+    local pc = UEHelpers.GetPlayerController()
+    if not IsValid(pc) then
+        return false
+    end
+    local key = pointerKeyCache[name]
+    if key == nil then
+        key = MakeFKey(name)
+        pointerKeyCache[name] = key
+    end
+    if key == nil then
+        return false
+    end
+    return IsKeyDown(pc, key)
+end
+
 return M

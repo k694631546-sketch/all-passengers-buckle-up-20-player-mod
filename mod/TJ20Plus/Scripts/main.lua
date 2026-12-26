@@ -1,5 +1,5 @@
 --[[
-  多人模组 / Multiplayer Mod — TJ20Plus v3.2.0
+  多人模组 / Multiplayer Mod — TJ20Plus v3.2.1
   Author: HunNingTuu (https://github.com/k694631546-sketch)
   Source: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod
   All Passengers Buckle Up Demo (Steam build 1.0.0-27472029)
@@ -31,7 +31,7 @@ local ownLogPath = modRoot .. "TJ20Plus.log"
 -- Put the vendored ModMenu package first in the lookup path.
 package.path = scriptDir .. "lib\\?.lua;" .. scriptDir .. "lib\\?\\init.lua;" .. package.path
 
-local MOD_VERSION = "3.2.0"
+local MOD_VERSION = "3.2.1"
 local MIN_LIMIT, MAX_LIMIT, DEFAULT_LIMIT = 6, 20, 20
 local DEFAULT_HOTKEY = "F3"
 local VALID_LANGUAGE_MODES = { auto = true, zh = true, en = true }

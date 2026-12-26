@@ -517,28 +517,174 @@ end
 --- The top-strip size slider drives a whole-panel RenderScale, so the frame,
 --- its text, rounded shapes and every control scale together. The placement
 --- clamp keeps this slider itself on-screen at every percentage.
-local function pollUiSizeSlider(now)
-    local us = S.sizeSlider
-    if not us or not us.slider then return end
-    local v = us.value
-    pcall(function() v = us.slider:GetValue() end)
-    v = tonumber(v)
-    if v == nil then return end
-    v = clamp(v, us.min, us.max)
-    if math.abs(v - us.value) > 0.0005 then
+---
+--- A self-scaling slider must never read its own rendered geometry while the
+--- pointer is down: shrinking the panel also shortens and moves the track,
+--- which a native UMG Slider would then interpret as a huge new value. That
+--- feedback loop made a leftward drag snap straight to 300%. During a drag we
+--- therefore snapshot the track rectangle once, in viewport pixels, at press
+--- time and map the pointer against that immutable rectangle. The native
+--- Slider is still there for clicks/keyboard, but its intermediate values are
+--- ignored and overwritten with our authoritative value every tick.
+local function quantizeUiScale(us, v)
+    v = clamp(tonumber(v) or us.value or 1.0, us.min, us.max)
+    return clamp(math.floor(v * 100 + 0.5) / 100, us.min, us.max)
+end
+
+local function uiTrackGeometry(us)
+    local base = S.baseScale or 1.0
+    local left = (S.visualLeft or 0) + us.sx * base
+    local top = (S.visualTop or 0) + (us.trackY - 15) * base
+    return left, top, math.max(1, us.sw * base), 30 * base
+end
+
+local function writeNativeUiSlider(us)
+    if us.slider then
+        pcall(function() us.slider:SetValue(us.value) end)
+    end
+end
+
+local function rememberUiScale(us, now, force)
+    if force or ((us.firedValue == nil or math.abs(us.value - us.firedValue) >= 0.01)
+        and (now - (us.lastFired or 0)) >= 0.12) then
+        us.lastFired = now
+        us.firedValue = us.value
+        if S.onUiScaleChanged then pcall(S.onUiScaleChanged, us.value) end
+    end
+end
+
+local function presentUiScale(us, v, now)
+    v = quantizeUiScale(us, v)
+    if math.abs(v - us.value) > 0.0005 or math.abs(v - (S.uiScale or v)) > 0.0005 then
         us.value = v
         S.uiScale = v
         setText(S.texts.uiSizeValue, (math.floor(v * 100 + 0.5)) .. "%")
         refreshSliderVisual(us)
         S.updatePlacement(true)
-        now = now or os.clock()
-        if (us.firedValue == nil or math.abs(v - us.firedValue) >= 0.01)
-            and (now - (us.lastFired or 0)) >= 0.12 then
-            us.lastFired = now
-            us.firedValue = v
-            if S.onUiScaleChanged then pcall(S.onUiScaleChanged, v) end
+    end
+    rememberUiScale(us, now or os.clock(), false)
+end
+
+local function updateUiSizeDrag(us, now, px)
+    local frac = clamp((px - us.dragLeft) / us.dragWidth, 0, 1)
+    local v = quantizeUiScale(us, us.min + frac * (us.max - us.min))
+    if math.abs(v - us.value) > 0.0005 then
+        us.dragChanges = (us.dragChanges or 0) + 1
+        us.dragMin = math.min(us.dragMin or v, v)
+        us.dragMax = math.max(us.dragMax or v, v)
+        us.value = v
+        S.uiScale = v
+        setText(S.texts.uiSizeValue, (math.floor(v * 100 + 0.5)) .. "%")
+        refreshSliderVisual(us)
+        S.updatePlacement(true)
+    end
+    -- Neutralise the native slider's geometry-based value immediately.
+    writeNativeUiSlider(us)
+    rememberUiScale(us, now, false)
+end
+
+local function beginUiSizeDrag(us, now, px, py)
+    local left, top, width, height = uiTrackGeometry(us)
+    us.dragging = true
+    us.dragLeft, us.dragWidth = left, width
+    us.dragPointerX, us.dragPointerY = px, py
+    us.dragStartValue = us.value
+    us.dragChanges = 0
+    us.dragMin, us.dragMax = us.value, us.value
+    us.guardUntil = 0
+    -- Finish any entrance animation so the visual scale equals S.baseScale.
+    S.animStart = now - 1
+    log(string.format("ui size drag start pointerX=%.1f pointerY=%.1f trackX=%.1f width=%.1f value=%.2f",
+        px, py or -1, left, width, us.value))
+end
+
+local function endUiSizeDrag(us, now, px)
+    if px then updateUiSizeDrag(us, now, px) end
+    local changes = us.dragChanges or 0
+    local mn = us.dragMin or us.value
+    local mx = us.dragMax or us.value
+    us.dragging = false
+    us.dragLeft, us.dragWidth = nil, nil
+    us.dragPointerX, us.dragPointerY = nil, nil
+    -- A native UMG Slider may run its own release calculation just after the
+    -- button is lifted. Ignore that one stale value; ours is already final.
+    us.guardUntil = now + 0.25
+    writeNativeUiSlider(us)
+    rememberUiScale(us, now, true)
+    log(string.format("ui size drag end value=%.2f changes=%d range=%.2f..%.2f",
+        us.value, changes, mn, mx))
+end
+
+local function pollUiSizeSlider(now)
+    local us = S.sizeSlider
+    if not us or not us.slider then return end
+    now = now or os.clock()
+    local px, py = nil, nil
+    if Input.GetPointerXY then
+        local ok, x, y = pcall(Input.GetPointerXY)
+        if ok then px, py = tonumber(x), tonumber(y) end
+    end
+    local rawDown = false
+    local rawApi = Input.IsPointerButtonDown ~= nil
+    if rawApi then
+        local ok, d = pcall(Input.IsPointerButtonDown, "LeftMouseButton")
+        if ok then rawDown = d == true end
+    end
+    -- Fallback for UE4SS builds/module copies without the raw-button export,
+    -- or games that do not include mouse buttons in IsInputKeyDown.  The
+    -- native slider owns mouse capture while it is being dragged, so this
+    -- also gives us a reliable "button still held" signal during the drag.
+    local widgetDown = false
+    if us.slider then
+        local ok, d = pcall(Input.WidgetIsDown, us.slider)
+        if ok then widgetDown = d == true end
+    end
+    local down = rawDown or widgetDown
+    if us.dragging then
+        -- If the raw API reported the press at drag start, trust it for the
+        -- release edge. Otherwise (or if it never fired) use the widget state.
+        local active = rawDown or ((not us.rawReliable) and widgetDown)
+        if active then
+            if px then
+                updateUiSizeDrag(us, now, px)
+            else
+                writeNativeUiSlider(us)
+            end
+        else
+            endUiSizeDrag(us, now, px)
+        end
+        return
+    end
+    -- Start only when a raw left-button press lands in the rendered hit area
+    -- of the slider. Once started, a drag continues until the button is lifted
+    -- even if the pointer leaves the track or the panel moves.
+    if down and px and py then
+        local left, top, width, height = uiTrackGeometry(us)
+        local pad = math.max(6, 10 * (S.baseScale or 1))
+        if px >= left - pad and px <= left + width + pad and py >= top and py <= top + height then
+            us.rawReliable = rawDown == true
+            beginUiSizeDrag(us, now, px, py)
+            if not us.rawProbeLogged then
+                us.rawProbeLogged = true
+                log(string.format("ui size drag input rawApi=%s rawDown=%s widgetDown=%s",
+                    tostring(rawApi), tostring(rawDown), tostring(widgetDown)))
+            end
+            updateUiSizeDrag(us, now, px)
+            return
         end
     end
+    -- Not dragging: honour normal clicks/keyboard on the native Slider.
+    local v = nil
+    pcall(function() v = us.slider:GetValue() end)
+    v = tonumber(v)
+    if v == nil then return end
+    v = clamp(v, us.min, us.max)
+    if us.guardUntil and now < us.guardUntil then
+        if math.abs(v - us.value) > 0.0005 then writeNativeUiSlider(us) end
+        return
+    end
+    us.guardUntil = nil
+    presentUiScale(us, v, now)
 end
 
 --- Drag-to-move: a transparent UButton over the header supplies a stable
@@ -772,6 +918,7 @@ local function build()
             sx = ux, sw = uw, trackY = trackY,
             min = 0.2, max = 3.0, value = S.uiScale or 1.0,
             firedValue = S.uiScale or 1.0, lastFired = 0,
+            dragging = false,
         }
         setText(S.texts.uiSizeValue, (math.floor((S.uiScale or 1.0) * 100 + 0.5)) .. "%")
         refreshSliderVisual(S.sizeSlider)
@@ -958,7 +1105,7 @@ local function build()
     S.texts.hotkeyHint = addText(S.panel, PAD + 2, 758, INNER - 4, 24, "", 13, "textSecondary", { wrap = true })
     divider(790)
     S.texts.footer = addText(S.panel, PAD + 2, 796, INNER - 150, 16, "", 12, "textTertiary", {})
-    S.texts.version = addText(S.panel, W - PAD - 175, 796, 173, 16, "TJ20Plus · v3.2.0", 12, "textTertiary", { right = true })
+    S.texts.version = addText(S.panel, W - PAD - 175, 796, 173, 16, "TJ20Plus · v3.2.1", 12, "textTertiary", { right = true })
 
     -- Header drag surface: title/subtitle area, stopping before the close
     -- button and the quick-action strip. invisible to the eye, not to input.
@@ -1235,6 +1382,17 @@ function M.Close()
         pcall(function() S.byId.drag.widget:ReleaseMouseCapture() end)
     end
     S.dragging = false
+    local us = S.sizeSlider
+    if us and us.dragging then
+        us.dragging = false
+        us.dragLeft, us.dragWidth = nil, nil
+        us.dragPointerX, us.dragPointerY = nil, nil
+        us.guardUntil = os.clock() + 0.25
+        writeNativeUiSlider(us)
+        if us.slider then
+            pcall(function() us.slider:ReleaseMouseCapture() end)
+        end
+    end
     pcall(Input.ClearClickState)
     if S.onClose then pcall(S.onClose) end
     log("closing")
