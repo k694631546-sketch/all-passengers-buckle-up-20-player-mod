@@ -1,0 +1,45 @@
+name: Feature request
+description: Suggest an improvement that fits TJ20Plus's small, focused scope.
+title: "[Feature] "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behaviour you would like. UI ideas should work in both English and Simplified Chinese.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you like to help implement it?
+      options:
+        - Yes, I can open a pull request
+        - Yes, with guidance
+        - No, I am only suggesting
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: I searched existing issues and this is not already proposed.
+          required: true
+        - label: I understand the mod is tested only on Steam demo build 1.0.0-27472029 and does not include game content.
+          required: true

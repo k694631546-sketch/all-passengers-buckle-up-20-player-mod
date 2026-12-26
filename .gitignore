@@ -1,0 +1,18 @@
+## Generated release artifacts and local test files
+dist/
+*.log
+dev_command.txt
+*.tmp
+
+## Editors / OS
+.vs/
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+## Build caches (note: mod/TJ20Plus/Scripts/bin/TJ20Helper.exe IS tracked)
+obj/
+__pycache__/

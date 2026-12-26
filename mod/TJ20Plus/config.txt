@@ -1,0 +1,5 @@
+# Multiplayer Mod (TJ20Plus) settings
+# limit: 6-20 | language: auto, zh, en | hotkey: F1-F12, A-Z, 0-9, SpaceBar
+limit=20
+language=auto
+hotkey=F3

@@ -1,0 +1,110 @@
+name: Validate mod package
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build-and-installer-smoke:
+    name: Windows build, package and installer smoke test
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check source hygiene
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Select-String -LiteralPath 'mod/TJ20Plus/Scripts/main.lua' -Pattern 'dev_command|TEST HARNESS' -Quiet) {
+              throw 'Test-only hook found in release Lua.'
+          }
+          $unexpected = Get-ChildItem -Recurse -File | Where-Object {
+              $_.FullName -notlike '*\.git\*' -and $_.Name -eq 'dev_command.txt'
+          }
+          if ($unexpected) { throw 'Development artifact found in repository.' }
+          $credits = @('LICENSE', 'NOTICE.md', 'helper_src/TJ20Helper.cs', 'mod/TJ20Plus/Scripts/main.lua')
+          foreach ($file in $credits) {
+              if (-not (Select-String -LiteralPath $file -Pattern 'HunNingTuu' -Quiet)) { throw "Missing author credit: $file" }
+          }
+          Write-Host 'Hygiene checks passed.'
+
+      - name: Parse all PowerShell source files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $failed = $false
+          Get-ChildItem -Recurse -Filter '*.ps1' | ForEach-Object {
+              $tokens = $null
+              $errors = $null
+              [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+              if ($errors.Count -gt 0) {
+                  $failed = $true
+                  Write-Host "::error file=$($_.FullName)::$($errors[0].Message)"
+              }
+          }
+          if ($failed) { exit 1 }
+          Write-Host 'PowerShell syntax OK.'
+
+      - name: Rebuild the native helper from included C# source
+        shell: pwsh
+        run: ./tools/build.ps1
+
+      - name: Package the release and create checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./tools/package.ps1
+          $zip = Join-Path (Get-Location) 'dist/TJ20Plus-v2.0.0.zip'
+          if (-not (Test-Path -LiteralPath $zip)) { throw 'Package was not created.' }
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  TJ20Plus-v2.0.0.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ASCII
+          "ZIP_SHA256=$hash" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding UTF8
+
+      - name: Smoke-test installer and uninstaller in a disposable game directory
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $fake = Join-Path $env:RUNNER_TEMP 'TJ20Plus-FakeGame'
+          if (Test-Path -LiteralPath $fake) { Remove-Item -LiteralPath $fake -Recurse -Force }
+          $bin = Join-Path $fake 'TrashJet\Binaries\Win64'
+          New-Item -ItemType Directory -Path $bin -Force | Out-Null
+          Set-Content -LiteralPath (Join-Path $bin 'TrashJet-Win64-Shipping.exe') -Value 'ci-fixture-not-an-exe' -Encoding ASCII
+
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./Install.ps1 -GameDir $fake -NoPause
+          if ($LASTEXITCODE -ne 0) { throw "Install.ps1 failed with exit code $LASTEXITCODE" }
+
+          $mod = Join-Path $bin 'ue4ss\Mods\TJ20Plus'
+          if (-not (Test-Path -LiteralPath (Join-Path $mod 'Scripts\main.lua'))) { throw 'main.lua missing after install.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $mod 'Scripts\bin\TJ20Helper.exe'))) { throw 'helper missing after install.' }
+          $modsTxt = [IO.File]::ReadAllText((Join-Path $bin 'ue4ss\Mods\mods.txt'))
+          if ($modsTxt -notmatch '(?m)^\s*TJ20Plus\s*:\s*1\s*$') { throw 'TJ20Plus was not enabled in mods.txt.' }
+          $installed = Get-FileHash -LiteralPath (Join-Path $mod 'Scripts\main.lua') -Algorithm SHA256
+          $source = Get-FileHash -LiteralPath './mod/TJ20Plus/Scripts/main.lua' -Algorithm SHA256
+          if ($installed.Hash -ne $source.Hash) { throw 'Installed main.lua differs from source.' }
+          Write-Host 'Installer smoke test passed.'
+
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./Uninstall.ps1 -GameDir $fake
+          if ($LASTEXITCODE -ne 0) { throw "Uninstall.ps1 failed with exit code $LASTEXITCODE" }
+          if (Test-Path -LiteralPath $mod) { throw 'Mod directory still exists after uninstall.' }
+          if (-not (Test-Path -LiteralPath (Join-Path $bin 'ue4ss\UE4SS.dll'))) { throw 'UE4SS should be preserved by default uninstall.' }
+          $after = [IO.File]::ReadAllText((Join-Path $bin 'ue4ss\Mods\mods.txt'))
+          if ($after -match '(?m)^\s*TJ20Plus\s*:') { throw 'TJ20Plus line still present after uninstall.' }
+          Write-Host 'Uninstaller smoke test passed.'
+
+      - name: Upload validation package
+        uses: actions/upload-artifact@v4
+        with:
+          name: TJ20Plus-validation-build
+          path: |
+            dist/TJ20Plus-v2.0.0.zip
+            dist/TJ20Plus-v2.0.0.zip.sha256
+          if-no-files-found: error
+          retention-days: 14

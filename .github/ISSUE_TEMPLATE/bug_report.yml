@@ -1,0 +1,90 @@
+name: Bug report
+description: Report a problem with the panel, hotkey, installer, save/config or helper.
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please remove Steam names, SteamIDs, invite tokens and your Windows username from logs and screenshots.
+        **Never attach the game executable, game pak files or extracted game assets.**
+  - type: input
+    id: game-build
+    attributes:
+      label: Game build
+      description: Version shown in the top-right corner of the main menu.
+      placeholder: "1.0.0-27472029"
+    validations:
+      required: true
+  - type: input
+    id: mod-version
+    attributes:
+      label: TJ20Plus version
+      placeholder: "2.0.0 (also mention if you upgraded from an older version)"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2 x64"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      multiple: true
+      options:
+        - F3 panel opening/closing or hotkey rebind
+        - Player limit Apply / Reset or GameSession value
+        - Late join / "flight is full"
+        - Language / translation / layout
+        - Install / uninstall / upgrade
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Include the exact on-screen message and what the panel status showed.
+      placeholder: "I set the limit to 12, left the room, hosted again, started the flight, and my friend saw..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Exit the game and run Install.bat
+        2. Launch through Steam and press F3
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs (redacted)
+      description: Paste the tail of TJ20Plus.log and Scripts\bin\TJ20Helper.log. Attach UE4SS.log only if relevant.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and did not find this problem.
+          required: true
+        - label: I completely exited and relaunched the game after installing or changing files.
+          required: true
+        - label: I have not attached any game binaries, game assets, Steam tokens or other people's private information.
+          required: true

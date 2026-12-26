@@ -1,0 +1,32 @@
+# Notices and third-party credits / 声明与第三方致谢
+
+## Project ownership / 项目归属
+
+**TJ20Plus — ALL PASSENGERS BUCKLE UP 20-Player & Late Join Mod**  
+Original mod code, reverse-engineering notes, installer and documentation:  
+**© 2026 HunNingTuu** — GitHub: [@k694631546-sketch](https://github.com/k694631546-sketch)
+
+The original parts of this project are released under the [MIT License](LICENSE).
+
+本项目的原创部分（模组脚本、内存辅助程序、安装/卸载脚本、逆向说明与文档）由 **HunNingTuu** 创作，采用 [MIT License](LICENSE) 开源。
+
+## Third-party components / 第三方组件
+
+These components remain under their respective licenses and copyrights. Their original notices are kept intact and are **not** relicensed as HunNingTuu's work.
+
+| Component | Version | Author / Source | License | Location in this repository |
+|---|---|---|---|---|
+| RE-UE4SS | v4.0.0 | UE4SS team, Narknon and contributors — <https://github.com/UE4SS-RE/RE-UE4SS> | MIT | [redist/UE4SS_v4.0.0.zip](redist/UE4SS_v4.0.0.zip) (original `ue4ss/LICENSE` inside), [redist/LICENSE-UE4SS.txt](redist/LICENSE-UE4SS.txt) |
+| ModMenu Framework | v1.4.0 | Matthew “arvidson” — <https://github.com/arvidson/ue4ss-ModMenu> | MIT | [mod/TJ20Plus/Scripts/lib/ModMenu/LICENSE](mod/TJ20Plus/Scripts/lib/ModMenu/LICENSE), original README included in that folder |
+
+### Local changes to ModMenu / 对 ModMenu 的本地修改
+
+The copy under `mod/TJ20Plus/Scripts/lib/ModMenu/` is a modified MIT-licensed copy of ModMenu v1.4.0. The local theme, bilingual chrome, and rebindable-hotkey additions were written for TJ20Plus by **HunNingTuu** in 2026 and are documented in [docs/ModMenu-LOCAL-CHANGES.md](docs/ModMenu-LOCAL-CHANGES.md). ModMenu's original copyright notice and MIT license remain in place.
+
+`mod/TJ20Plus/Scripts/lib/ModMenu/` 是 MIT 许可的 ModMenu v1.4.0 的本地修改副本。为 TJ20Plus 增加的游戏主题、双语标题栏与面板内改键功能由 **HunNingTuu** 于 2026 年编写，详见 [docs/ModMenu-LOCAL-CHANGES.md](docs/ModMenu-LOCAL-CHANGES.md)。ModMenu 的原始版权声明与 MIT 许可原样保留，这些本地修改不代表 ModMenu 上游官方版本。
+
+## Trademarks and game assets / 商标与游戏资产
+
+This is an unofficial fan-made mod. It is not affiliated with, endorsed by, or sponsored by the developer or publisher of **ALL PASSENGERS BUCKLE UP**, Valve/Steam, Nexus Mods, Thunderstore or r2modman. “ALL PASSENGERS BUCKLE UP” and related names belong to their respective owners. This repository does not include the game itself or any extracted game assets; you must own a legitimate copy of the game.
+
+本模组是非官方粉丝作品，与《ALL PASSENGERS BUCKLE UP》的开发商、发行商、Valve/Steam、Nexus Mods、Thunderstore、r2modman 均无关联，也不代表其认可或赞助。“ALL PASSENGERS BUCKLE UP”及相关名称属于其各自权利人。本仓库不包含游戏本体或提取的游戏资产，使用前需自行拥有正版游戏。

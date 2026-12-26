@@ -1,0 +1,118 @@
+# 分享、发布与维护清单
+
+本仓库由作者 **HunNingTuu** 维护并开源在 GitHub：
+
+**https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod**
+
+> GitHub 的实际登录名是 `k694631546-sketch`，显示名称与所有作者署名统一为 **HunNingTuu**；第三方组件的原作者署名不改变，详见 [NOTICE.md](../NOTICE.md)。
+
+## 1. 发布包应该包含什么
+
+运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\package.ps1` 生成 `dist\TJ20Plus-v2.0.0.zip`。发布 ZIP 包含：
+
+- `Install.bat` / `Install.ps1` / `Uninstall.bat` / `Uninstall.ps1`
+- `tools\common.ps1`, `tools\build.ps1`, `tools\package.ps1`
+- `mod\TJ20Plus\`（整个目录，含本地修改的 ModMenu 与 MIT LICENSE）
+- `helper_src\TJ20Helper.cs`（辅助程序源码）
+- `redist\UE4SS_v4.0.0.zip`（官方发布包，含其 LICENSE）与 `redist\LICENSE-UE4SS.txt`
+- `README.md`（完整英文）、`README.zh-CN.md`（完整中文）
+- `LICENSE`, `NOTICE.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`
+- `docs\TEST_REPORT.md`, `docs\ARCHITECTURE.md`, `docs\SHARING.md`, `docs\ModMenu-LOCAL-CHANGES.md`, `docs\screenshots\panel-f3.jpg`, `docs\screenshots\panel-f3-en.jpg`
+
+发布前运行 `tools\package.ps1`；它还会拒绝意外的 `dev_command.txt`，并检查 `main.lua` 不含测试钩子。
+
+**不要**把以下内容上传到 Issue、仓库或网盘分享包：
+
+- 游戏 exe、pak、资源提取物、对象转储；
+- 含自己或他人 Steam 账号名/ID 的未裁剪截图或邀请链接（仓库截图只截取了面板）；
+- `_work` 开发目录、调试 Probe/DevTools、测试 helper；
+- `*.log`、`dev_command.txt`、`dist/` 构建产物（`.gitignore` 已忽略，GitHub Release 单独附 ZIP）。
+
+## 2. 首次推送仓库
+
+本机 git / gh 路径（未加入默认 PATH 时）：
+
+```powershell
+$git = 'C:\Program Files\Git\cmd\git.exe'
+$gh  = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\GitHub.cli_Microsoft.Winget.Source_8wekyb3d8bbwe\bin\gh.exe"
+```
+
+仓库内已配置 `.gitignore`、`.gitattributes`、`.editorconfig`、Issue 表单、PR 模板与 GitHub Actions 工作流。在仓库根目录：
+
+```powershell
+& $git init -b main
+& $git config user.name "HunNingTuu"
+& $git config user.email "277420722+k694631546-sketch@users.noreply.github.com"
+& $git add .
+& $git commit -m "TJ20Plus v2.0.0: open-source 20-player and late-join mod"
+& $gh repo create k694631546-sketch/all-passengers-buckle-up-20-player-mod --public --source=. --remote=origin --push --description "ALL PASSENGERS BUCKLE UP Demo multiplayer mod: raise the room limit from 6 to 20 (in-game F3 panel) and let friends join flights already in progress. | 《ALL PASSENGERS BUCKLE UP》Demo 多人模组：6–20 人房间上限可调，支持中途加入。"
+& $git tag -a v2.0.0 -m "TJ20Plus v2.0.0"
+& $git push origin v2.0.0
+```
+
+仓库 Topics（GitHub 网页或 `gh repo edit --add-topic`）：
+
+```text
+all-passengers-buckle-up, multiplayer-mod, ue4ss, ue4ss-mod, steam-demo,
+20-players, join-in-progress, unreal-engine-5, game-mod, windows
+```
+
+## 3. 创建 GitHub Release
+
+```powershell
+# 先生成并记录哈希
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
+$zip = 'dist\TJ20Plus-v2.0.0.zip'
+$hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+"$hash  TJ20Plus-v2.0.0.zip" | Set-Content -LiteralPath "$zip.sha256" -Encoding ASCII
+
+# 创建 release 并上传 ZIP 与校验文件
+& $gh release create v2.0.0 $zip "$zip.sha256" --verify-tag `
+  --title "TJ20Plus v2.0.0 — 20-player rooms & late join | 20 人房间与中途加入" `
+  --notes-file docs\RELEASE_NOTES_v2.0.0.md
+```
+
+也可在 GitHub 网页 **Releases → Draft a new release** 选择标签 `v2.0.0`，标题与说明复制 [RELEASE_NOTES_v2.0.0.md](RELEASE_NOTES_v2.0.0.md)，并上传 `dist\TJ20Plus-v2.0.0.zip` 与 `.sha256`。**不要把 ZIP 自身的哈希写进 ZIP 内**；哈希写在 Release 说明、`.sha256` 附件和最终回复中即可。
+
+发布后确认：
+
+- Release 页面附件可下载且 SHA-256 与 `.sha256` 一致；
+- 仓库主页能正确显示中英文 README 与徽章；
+- Actions 的 `Validate mod package` 工作流在 `main` 上通过；
+- Issues、私密漏洞报告已开启。
+
+## 4. 版本/兼容性声明模板
+
+```text
+TJ20Plus v2.0.0
+Game build tested: v1.0.0-27472029 (Steam Demo, AppID 5734740)
+Loader: RE-UE4SS v4.0.0 (bundled, MIT)
+UI framework: vendored ModMenu v1.4.0 (MIT, locally modified)
+Artifact SHA-256: <从发布 ZIP 与 .sha256 附件填写实际值>
+```
+
+每次游戏更新后请重新验证并在 CHANGELOG 标注新的 build 号；helper 的签名保护会在未适配版本拒绝写入，这是有意的安全设计，不要绕过。
+
+## 5. 关于 Thunderstore / r2modman / “雷霆管理器”
+
+- Thunderstore 包需要目标游戏有相应社区，且多数 UE 游戏按 BepInEx 插件路径部署；制作时未查到该 Demo 的 Thunderstore 社区，本模组是 UE4SS 格式，不是 BepInEx 插件。
+- 因此**不**提供 Thunderstore 包，也不宣称管理器可直接安装。把 GitHub Release 的 ZIP 作为本地安装包分享，双击 `Install.bat` 是最可靠、离线可用的方式。
+- 若未来该 Demo 获得官方支持的 Thunderstore 社区且支持 UE4SS 布局，可复用本项目的 `NOTICE.md`、`README.md` 与 ZIP 结构提交；请先核对平台规范。
+
+## 6. 分享文案（可直接复制）
+
+**中文：**
+
+> 给《ALL PASSENGERS BUCKLE UP》Demo 做了个开源多人模组 TJ20Plus：按 F3 打开游戏内面板，房间上限可从 6 人调到 6–20 人（默认 20），同时放大 Steam 大厅与游戏内两个人数限制，保留进行中航班的空位，让朋友可以中途加入。带中英双语界面、可改快捷键、自动保存、离线一键安装（自带 UE4SS v4.0.0）和完整源码/MIT 许可。已实测面板、应用、改键等；6 人以上真机联机仍建议先 8–10 人测试。下载：https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod/releases/latest
+
+**English:**
+
+> I built TJ20Plus, an open-source multiplayer mod for the ALL PASSENGERS BUCKLE UP demo. Press F3 for a game-styled in-game panel and raise the room limit from 6 to up to 20 players (default 20). It lifts both the Steam lobby and GameSession limits so in-progress flights with free seats stay joinable. Bilingual English/Simplified Chinese UI, rebindable hotkey, autosaved config, bundled UE4SS v4.0.0 offline installer and full source under MIT. Download: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod/releases/latest
+
+**Nexus Mods（可选，若以后上传）：**
+
+**Title:** TJ20Plus — 20 Player Limit + Bilingual In-Game Panel & Rebindable Hotkey (Demo v1.0.0-27472029)
+
+**Short description:** Raise the Steam lobby and GameSession limit from 6 to 6–20 in-game with an F3 panel. Keeps in-progress flights with open seats visible for late joins. Open source (MIT).
+
+**Credits:** TJ20Plus code, helper, installer and documentation by **HunNingTuu**. Includes RE-UE4SS v4.0.0 (MIT, Narknon and contributors) and ModMenu Framework v1.4.0 (MIT, Matthew arvidson; local modifications by HunNingTuu).
