@@ -31,6 +31,10 @@ These components remain under their respective licenses and copyrights. Their or
 
 `mod/TJ20Plus/Scripts/SaveManager.lua` 是 **HunNingTuu** 于 2026 年为 TJ20Plus 原创的文件，采用本项目 MIT 许可。它是自包含的数值进度存档管理器：按固定字段白名单校验、绝不执行存档文件中的代码、只写入 `Mods\TJ20Plus\Saves`、保留 `.bak`／`before-load.tjsave` 备份并在读取失败时回滚；未复制或捆绑第三方存档编辑器代码。
 
+### v4.1.0 anytime-save additions / v4.1.0 随时存档补充
+
+The v4.1.0 changes to `main.lua` and `helper_src/TJ20Helper.cs` are original work by **HunNingTuu**: saving is enabled whenever an active `TJGameState` exists, and loading backs up the current run before calling the game's own return-to-lobby, airport-refresh and boarding routines through signature-checked fixed addresses. They do not include or relicense any game code or third-party save editor. 此次 v4.1.0 对 `main.lua` 与 `helper_src/TJ20Helper.cs` 的修改同样为 **HunNingTuu** 原创：游戏中存在活动 `TJGameState` 时即可存档；读档先备份当前进度，再经验签的固定地址调用游戏自带的返回大厅／机场刷新／登机流程；不包含或重新许可任何游戏代码或第三方存档编辑器。
+
 ### Local changes to ModMenu / 对 ModMenu 的本地修改
 
 The copy under `mod/TJ20Plus/Scripts/lib/ModMenu/` is a modified MIT-licensed copy of ModMenu v1.4.0. From v3.x it is kept in the package as the engine input/cursor backend and for helper functions; the visible Apple-glass skin is the separate original `lib/AppleUI.lua`, not a ModMenu theme. Earlier local theme, bilingual chrome and rebindable-hotkey additions written for TJ20Plus by **HunNingTuu** in 2026 remain recorded in [docs/ModMenu-LOCAL-CHANGES.md](docs/ModMenu-LOCAL-CHANGES.md). ModMenu's original copyright notice and MIT license remain in place.

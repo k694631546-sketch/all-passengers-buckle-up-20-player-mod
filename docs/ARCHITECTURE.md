@@ -1,5 +1,7 @@
 # TJ20Plus 技术架构与逆向记录
 
+> **v4.1.0 说明：** 存档不再以 `bStaging == true` 为门槛：`main.lua` 的 `getSaveGame` 只要读到 `TJGameState` 就允许存档编码；`captureRunSnapshot` 仍只读 13 项白名单标量，不写入阶段和计时器。读档顺序为：备份 `before-load.tjsave` → 验签辅助 `leaveflight` 调 `ReturnToLobby(GM,0)`(RVA `0x4A52D70`) 与 `AirportRefresh(GM)`(RVA `0x4A4D6D0`) → Lua 清 `bStaging / StartAt / TurnAt` → 写回并回读 13 项 → 验签辅助 `startday` 调 `BeginBoarding(GM)`(RVA `0x4A548E0`) 进入当天机场 → 最终校验及必要时单次重写。`StartDay` 不在读档链里，`BeginBoarding` 本身把 `Phase` 设为 Boarding(1)；`ReturnToLobby(GM,0)` 的 `dl=0` 表示不强制结束该天。三个入口的机器码签名、`GameMode+0x308 == GameState`、进程路径均由 `TJHelper.cs` 在执行前校验。该流程在本机 Demo 构建 `1.0.0-27472029` 上通过离线模拟、只读签名核对，并已于 2026-12-27 22:54 在用户实机（PID 31688）成功执行：日志显示 `leaveflight ok`、`startday ok`，最终 `phase=airport`、`day=2`、`money=328`、`quota=1500`、`earned=328`；用户随后确认“可以用了”。细节与证据见 `TEST_REPORT.md` §0-X。
+
 本文件记录为什么这样实现、改动的是哪两处内存指令、如何在中途加入场景下生效，以及游戏更新后如何重新适配。仅用于学习研究与个人联机。
 
 > **v3.2.1 说明：** 下方架构图与部分小节沿用了 v2 时期的界面描述。自 v3.0.0 起，可见面板由原创的纯 Lua UMG/Slate 控制器 `mod/TJ20Plus/Scripts/lib/AppleUI.lua` 绘制（设计令牌、浅色／深色／自动主题、真实 `BackgroundBlur`、玻璃透明度滑块）；v3.2.0 又加入顶部「界面大小」整体缩放滑块（20%–300%，`uiscale=` 持久化）与顶部标题栏拖拽移动。缩放通过 `Panel:SetRenderScale` 同时作用于玻璃、模糊、图标、输入框和全部文字；`updatePlacement` 在整框放得下时把它限制在视口内，超屏时保证顶部大小滑块可达。`main.lua` 只负责应用逻辑、双语、快捷键、配置与回调；`lib/ModMenu/` 仅作为引擎输入／光标后端与辅助函数保留（`input.lua` 导出 `GetPointerXY` 供拖拽使用）。两处原生内存补丁（Steam 公开容量与 `GameSession.MaxPlayers`）与 v2 完全相同。v3.2.1 进一步修复拖动大小滑块时的自反馈：`pollUiSizeSlider` 在按下时快照 `trackX/width/value`，按固定轨道把起始指针位置映射为比例并回写原生 `USlider`；鼠标按住判据为 `Input.WidgetIsDown(slider)`（必要时叠加 `IsPointerButtonDown`），关闭面板时清理拖动与捕获。

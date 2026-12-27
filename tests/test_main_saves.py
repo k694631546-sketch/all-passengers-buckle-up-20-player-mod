@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Offline integration harness: runs the real main.lua + SaveManager.lua under
-Lua 5.4 (lupa), with UE4SS and AppleUI mocked. Validates the capture/apply,
-confirmation flow, rollback and save-slot view generation without touching the
-running game."""
-import os, shutil, sys, textwrap
+"""Offline integration harness for the v4.1.0 anytime-save / airport-restore
+logic. Runs the real main.lua + SaveManager.lua under Lua 5.4 (lupa) with the
+game objects, AppleUI and the native helper mocked. Does NOT touch the game."""
+import os, shutil, sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-SIM = Path("C:/Users/Public/TJ20Plus-sim-v4")
-MODSRC = ROOT / "mod/TJ20Plus"
+REPO = Path(__file__).resolve().parent.parent
+WORK = REPO.parent
+SIM = Path("C:/Users/Public/TJ20Plus-sim-v41")
+MODSRC = REPO / "mod/TJ20Plus"
 if SIM.exists():
     shutil.rmtree(SIM)
 (SIM / "TJ20Plus/Scripts").mkdir(parents=True)
@@ -17,35 +17,24 @@ shutil.copy2(MODSRC / "Scripts/main.lua", SIM / "TJ20Plus/Scripts/main.lua")
 shutil.copy2(MODSRC / "Scripts/SaveManager.lua", SIM / "TJ20Plus/Scripts/SaveManager.lua")
 shutil.copy2(MODSRC / "config.txt", SIM / "TJ20Plus/config.txt")
 
+for _p in (os.environ.get("TJ20_LUA_PATH"), str(WORK / "_work" / "pylibs"), str(REPO / "_work" / "pylibs")):
+    if _p and Path(_p).is_dir() and _p not in sys.path:
+        sys.path.insert(0, _p)
 from lupa import LuaRuntime
 lua = LuaRuntime(unpack_returned_tuples=True)
 
 lua_script = r'''
--- ---- mocks -----------------------------------------------------------------
-local real_os_execute = os.execute
-local exec_log = {}
-os.execute = function(cmd)
-  exec_log[#exec_log + 1] = tostring(cmd)
-  if tostring(cmd):lower():find("mkdir", 1, true) then
-    -- simulated mkdir: the directory is prepared by Python for this harness
-  end
-  return 0
-end
-
-local views = {}
-local fakeUI
+-- Mocks for a RUNNING flight: the old v4.0.1 gate (bStaging == true) is false.
+local views, fakeUI = {}, nil
 fakeUI = {
-  opts = nil, latest = nil, open = false, now = 0,
+  opts = nil, latest = nil, open = false,
   IsSupportedHotkey = function() return true end,
   DetectSystemTheme = function() return "dark" end,
   Init = function(opts) fakeUI.opts = opts; return true end,
   Refresh = function(view) views[#views + 1] = view; fakeUI.latest = view; return true end,
-  SetInputValue = function() end,
-  IsOpen = function() return fakeUI.open end,
-  BeginKeyCapture = function() return true end,
-  EndKeyCapture = function() end,
-  PollCapturedKey = function() return nil end,
-  SetKey = function() return true end,
+  SetInputValue = function() end, IsOpen = function() return fakeUI.open end,
+  BeginKeyCapture = function() return true end, EndKeyCapture = function() end,
+  PollCapturedKey = function() return nil end, SetKey = function() return true end,
 }
 package.loaded["AppleUI"] = fakeUI
 
@@ -53,186 +42,252 @@ local threads, async = {}, {}
 LoopInGameThreadWithDelay = function(ms, fn) threads[#threads + 1] = {ms = ms, fn = fn} end
 LoopAsync = function(ms, fn) async[#async + 1] = fn end
 
-local session = { MaxPlayers = 20, sets = 0 }
+local session = { MaxPlayers = 20 }
 function session:GetPropertyValue(k) return self[k] end
-function session:SetPropertyValue(k, v) self[k] = v; self.sets = self.sets + 1 end
+function session:SetPropertyValue(k, v) self[k] = v end
 FindAllOf = function(cls) if cls == "GameSession" then return { session } end return {} end
 
+-- Native helper behaviour. Every "native call" below is a mock, not code being
+-- invoked in the real game.
+local real_os_execute = os.execute
+local exec_log, native_log = {}, {}
+local native_mode = "ok"
 local fail_field = nil
-local realgame = nil
 local game_create = true
+local gm = { GetAddress = function() return 0x180001000 end }
+
+local realgame = {
+  bStaging = false, StartAt = 0, TurnAt = 0, Phase = 3,
+  Money = 18337, Upgrades = 4, RescueLines = 2, Quota = 9300,
+  QuotaEarned = 16567, FlightsLeft = 2, Cycle = 2, Day = 8,
+  HereBiome = 2, HereSky = 1, DaySky = 12345, SelectedContract = 2,
+  bFired = false, bGateOpen = true, bCheckingPassports = false,
+}
+function realgame:GetAddress() return 0x180000000 end
+function realgame:GetPropertyValue(k) return self[k] end
+function realgame:SetPropertyValue(k, v)
+  if fail_field == k then error("simulated native write failure " .. k) end
+  self[k] = v
+end
 FindFirstOf = function(cls)
-  if cls == "TJGameState" then
-    if not game_create then return nil end
-    if not realgame then
-      realgame = {
-        bStaging = true, Money = 1234, Upgrades = 5, RescueLines = 2, Quota = 1500,
-        QuotaEarned = 900, FlightsLeft = 2, Cycle = 7, Day = 3, HereBiome = 1,
-        HereSky = 2, DaySky = 1, SelectedContract = -1, bFired = false,
-      }
-      function realgame:GetPropertyValue(k) return self[k] end
-      function realgame:SetPropertyValue(k, v)
-        if fail_field == k then error("simulated write failure " .. k) end
-        self[k] = v
-      end
-    end
-    return realgame
-  end
+  if not game_create then return nil end
+  if cls == "TJGameState" then return realgame end
+  if cls == "TJGameMode" then return gm end
   return nil
 end
 
--- ---- load the real module --------------------------------------------------
-local mainpath = "C:/Users/Public/TJ20Plus-sim-v4/TJ20Plus/Scripts/main.lua"
+os.execute = function(cmd)
+  cmd = tostring(cmd)
+  if cmd:find("TJ20Helper.exe", 1, true) then
+    exec_log[#exec_log + 1] = cmd
+    local action = cmd:match("TJ20Helper%.exe\" ([%w]+)")
+    if action == "apply" then return 0 end
+    native_log[#native_log + 1] = action
+    -- Both entry points are verified by the real helper; this mock emulates
+    -- their POST-STATE as used by main.lua's checks.
+    if action == "leaveflight" then
+      if native_mode == "leavefail" then return 7 end
+      realgame.Phase = 0
+      realgame.bStaging = false
+      realgame.StartAt = 0; realgame.TurnAt = 0
+      realgame.bGateOpen = true; realgame.bCheckingPassports = false
+      return 0
+    elseif action == "startday" then
+      if native_mode == "startfail" then return 7 end
+      realgame.Phase = 1
+      realgame.bStaging = false
+      realgame.StartAt = 0; realgame.TurnAt = 0
+      realgame.bGateOpen = true; realgame.bCheckingPassports = false
+      if native_mode == "start_mutate" then realgame.Money = realgame.Money + 5 end
+      return 0
+    end
+    return 7
+  end
+  return 0
+end
+
+local mainpath = "C:/Users/Public/TJ20Plus-sim-v41/TJ20Plus/Scripts/main.lua"
 local chunk, loaderr = loadfile(mainpath)
 assert(chunk, loaderr)
 chunk()
-assert(fakeUI.opts, "AppleUI.Init was not called")
-assert(fakeUI.latest, "initial Refresh was not called")
+assert(fakeUI.opts and fakeUI.latest, "main.lua did not initialise AppleUI")
 local opts = fakeUI.opts
 local function refresh() opts.onOpen() end
 local function check(cond, msg) if not cond then error("ASSERT FAILED: " .. tostring(msg), 2) end end
+local function notice_has(text) check(tostring(fakeUI.latest.saveNotice):find(text, 1, true) ~= nil,
+  "notice should contain " .. text .. ", got: " .. tostring(fakeUI.latest.saveNotice)) end
+local function count_native(action)
+  local n = 0
+  for _, a in ipairs(native_log) do if a == action then n = n + 1 end end
+  return n
+end
+local function reset_confirm() opts.onPageChanged("multiplayer"); opts.onPageChanged("saves") end
 
 refresh()
-check(fakeUI.latest.tabSaves == "存档" or fakeUI.latest.tabSaves == "Saves", "tabs text exists")
-check(fakeUI.latest.saveSlots and #fakeUI.latest.saveSlots == 6, "six save slots")
-check(fakeUI.latest.saveEnabled.new == true, "new enabled in lounge")
+-- 0. Mid-flight state (Phase 3, bStaging=false): edit buttons are NOT gated.
+check(realgame.Phase == 3 and realgame.bStaging == false, "fixture must be mid-flight")
+check(fakeUI.latest.saveEnabled.new == true, "new enabled during mid-flight")
 check(fakeUI.latest.saveEnabled.load == false, "load disabled for empty slot")
 opts.onPageChanged("saves")
-check(fakeUI.latest.saveSlots[1].title:find("空存档", 1, true) ~= nil, "slot1 empty title")
+check(fakeUI.latest.saveSlots[1].title:find("空存档", 1, true) ~= nil, "slot1 starts empty")
 
--- 1. new save -> slot 1
+-- 1. Create a save while cruising.
 opts.onSaveAction("new")
 local view = fakeUI.latest
-check(view.saveNotice:find("已新建存档 1", 1, true) ~= nil, "new save notice: " .. tostring(view.saveNotice))
-check(view.saveSlots[1].title:find("第 3 天", 1, true) ~= nil, "slot1 title day: " .. tostring(view.saveSlots[1].title))
-check(view.saveSlots[1].line:find("$1,234", 1, true) ~= nil, "slot1 money formatted: " .. tostring(view.saveSlots[1].line))
-check(view.saveSlots[1].line:find("剩余航班 2", 1, true) ~= nil, "slot1 flights: " .. tostring(view.saveSlots[1].line))
-check(view.saveEnabled.load == true and view.saveEnabled.overwrite == true and view.saveEnabled.delete == true, "slot1 enabled after create")
+notice_has("已新建存档 1")
+check(view.saveSlots[1].title:find("第 8 天", 1, true) ~= nil, "slot1 day title: " .. view.saveSlots[1].title)
+check(view.saveSlots[1].line:find("$18,337", 1, true) ~= nil, "slot1 money: " .. view.saveSlots[1].line)
+check(view.saveSlots[1].line:find("剩余航班 2", 1, true) ~= nil, "slot1 flights")
+check(count_native("leaveflight") == 0, "creating a save must not call native helper")
+local sf = assert(io.open("C:/Users/Public/TJ20Plus-sim-v41/TJ20Plus/Saves/slot-01.tjsave", "rb"))
+local stext = sf:read("*a"); sf:close()
+check(not stext:find("Phase", 1, true) and not stext:find("bStaging", 1, true), "no transient phase/staging stored")
+check(stext:find("money=18337", 1, true) and stext:find("day=8", 1, true), "scalar values stored")
 
--- 2. mutate live state, first load click only arms confirmation
-realgame.Money = 1; realgame.Upgrades = 0; realgame.Flats = 999
+-- 2. A failed leaveflight cancels the load without touching the current values.
+realgame.Money = 777; realgame.Day = 12; realgame.Quota = 25; realgame.Upgrades = 9
+native_mode = "leavefail"
+opts.onSaveAction("load")
+check(fakeUI.latest.saveLabels.load == "确认读取", "first load click only arms confirmation")
+check(realgame.Money == 777, "arming confirmation must not mutate")
 opts.onSaveAction("load")
 view = fakeUI.latest
-check(view.saveLabels.load == "确认读取" or view.saveLabels.load == "Confirm load", "first load arms confirm: " .. tostring(view.saveLabels.load))
-check(realgame.Money == 1, "first load click must not mutate")
-check(view.saveNotice:find("再次点击", 1, true) ~= nil, "confirm notice")
--- page away clears pending confirmation
-opts.onPageChanged("multiplayer")
-opts.onPageChanged("saves")
-view = fakeUI.latest
-check(view.saveLabels.load ~= "确认读取" and view.saveLabels.load ~= "Confirm load", "page change resets confirmation")
-check(realgame.Money == 1, "still not mutated after reset")
--- now actually load
-opts.onSaveAction("load")
-opts.onSaveAction("load")
-view = fakeUI.latest
-check(view.saveNotice:find("已读取存档 1", 1, true) ~= nil, "load success notice: " .. tostring(view.saveNotice))
-check(realgame.Money == 1234 and realgame.Upgrades == 5 and realgame.SelectedContract == -1 and realgame.bFired == false, "load restored values")
-local sf = assert(io.open("C:/Users/Public/TJ20Plus-sim-v4/TJ20Plus/Saves/slot-01.tjsave", "rb")); local stext = sf:read("*a"); sf:close()
-check(not stext:find("Flats", 1, true), "unknown field was not captured")
-realgame.Flats = nil
-local f = assert(io.open("C:/Users/Public/TJ20Plus-sim-v4/TJ20Plus/Saves/before-load.tjsave", "rb"))
-local guard = f:read("*a"); f:close()
-check(guard:find("money=1", 1, true) ~= nil, "guard captured pre-load money=1")
+notice_has("读取已取消")
+check(realgame.Money == 777 and realgame.Day == 12 and realgame.Quota == 25, "leaveflight failure leaves run unchanged")
+check(count_native("leaveflight") == 1 and count_native("startday") == 0, "failed leaveflight must not start day")
+local guardf = assert(io.open("C:/Users/Public/TJ20Plus-sim-v41/TJ20Plus/Saves/before-load.tjsave", "rb"))
+local guardtext = guardf:read("*a"); guardf:close()
+check(guardtext:find("money=777", 1, true) ~= nil, "guard holds current pre-load money 777")
 
--- 3. overwrite -> .bak + new money
-realgame.Money = 2222; realgame.Day = 4
+-- 2b. Now a successful load: leave flight -> apply -> start saved day -> verify.
+native_mode = "ok"
+reset_confirm()
+opts.onSaveAction("load")
+opts.onSaveAction("load")
+view = fakeUI.latest
+notice_has("已读取存档 1")
+check(realgame.Phase == 1 and realgame.bStaging == false, "load ends at airport Boarding", realgame.Phase)
+check(realgame.StartAt == 0 and realgame.TurnAt == 0, "staging timers cleared")
+check(realgame.Money == 18337 and realgame.Upgrades == 4 and realgame.RescueLines == 2 and
+      realgame.Quota == 9300 and realgame.QuotaEarned == 16567 and realgame.FlightsLeft == 2 and
+      realgame.Cycle == 2 and realgame.Day == 8 and realgame.HereBiome == 2 and realgame.HereSky == 1 and
+      realgame.DaySky == 12345 and realgame.SelectedContract == 2 and realgame.bFired == false,
+      "load restored all whitelisted fields")
+check(count_native("leaveflight") == 2 and count_native("startday") == 1, "native order/count after successful load")
+check(native_log[#native_log - 1] == "leaveflight" and native_log[#native_log] == "startday", "leaveflight before startday")
+check(exec_log[#exec_log - 1]:find("leaveflight 0x180001000 0x180000000", 1, true) ~= nil, "leaveflight receives GM and GS addresses")
+check(exec_log[#exec_log]:find("startday 0x180001000 0x180000000", 1, true) ~= nil, "startday receives GM and GS addresses")
+
+-- 3. Overwrite confirmation, .bak and overwrite from another gameplay phase.
+opts.onSaveAction("overwrite")
+check(fakeUI.latest.saveLabels.overwrite == "确认覆盖", "first overwrite only arms confirmation")
+realgame.Money = 2222; realgame.Day = 9; realgame.Phase = 6
+reset_confirm()
+opts.onSaveAction("overwrite")
+check(fakeUI.latest.saveLabels.overwrite == "确认覆盖", "reset requires arming overwrite again")
 opts.onSaveAction("overwrite")
 view = fakeUI.latest
-check(view.saveLabels.overwrite == "确认覆盖", "first overwrite arms confirm")
-check((fakeUI.latest.saveSlots[1].line:find("$1,234", 1, true)) ~= nil, "slot1 unchanged after first overwrite click")
-opts.onSaveAction("overwrite")
-view = fakeUI.latest
-check(view.saveNotice:find("已覆盖存档 1", 1, true) ~= nil, "overwrite notice: " .. tostring(view.saveNotice))
-check(view.saveSlots[1].line:find("$2,222", 1, true) ~= nil, "slot1 now 2222: " .. tostring(view.saveSlots[1].line))
-local bak = assert(io.open("C:/Users/Public/TJ20Plus-sim-v4/TJ20Plus/Saves/slot-01.tjsave.bak", "rb"))
+notice_has("已覆盖存档 1")
+check(view.saveSlots[1].line:find("$2,222", 1, true) ~= nil, "slot1 shows overwritten money")
+local bak = assert(io.open("C:/Users/Public/TJ20Plus-sim-v41/TJ20Plus/Saves/slot-01.tjsave.bak", "rb"))
 local baktext = bak:read("*a"); bak:close()
-check(baktext:find("money=1234", 1, true) ~= nil, ".bak holds old money=1234")
+check(baktext:find("money=18337", 1, true) ~= nil, ".bak keeps previous version money=18337")
+check(count_native("leaveflight") == 2, "overwrite does not call native helper")
 
--- 4. new again -> slot 2
-realgame.Money = 3333; realgame.Day = 5
-opts.onSaveAction("new")
-view = fakeUI.latest
-check(view.saveNotice:find("已新建存档 2", 1, true) ~= nil, "new save goes to slot 2: " .. tostring(view.saveNotice))
-check(view.saveSlots[2].line:find("$3,333", 1, true) ~= nil, "slot2 money")
+-- 3b. If BeginBoarding changes a saved field, post-start verification re-applies once.
+realgame.Money = 1; realgame.Day = 1; realgame.Phase = 4; realgame.Upgrades = 0
+native_mode = "start_mutate"
+reset_confirm()
+opts.onSaveAction("load"); opts.onSaveAction("load")
+notice_has("已读取存档 1")
+check(realgame.Money == 2222 and realgame.Upgrades == 4 and realgame.Day == 9, "post-start drift corrected by reapply")
+check(realgame.Phase == 1, "still at airport after reapply")
 
--- 5. fill remaining 4 slots -> new disabled, full warning after overwriting? Create quickly
-for i = 3, 6 do realgame.Money = 1000 + i; opts.onSaveAction("new") end
-view = fakeUI.latest
-check(view.saveEnabled.new == false, "new disabled when all six slots used")
-check(view.saveNotice:find("已新建存档 6", 1, true) ~= nil, "slot6 created")
-opts.onSaveAction("new")
-view = fakeUI.latest
-check(view.saveNotice:find("6 个存档槽已满", 1, true) ~= nil, "full notice: " .. tostring(view.saveNotice))
+-- 4. A write failure rolls back to the current run and best-effort rebuilds its day.
+realgame.Money = 777; realgame.Day = 12; realgame.Quota = 25; realgame.Upgrades = 9; realgame.Phase = 3
+native_mode = "ok"; fail_field = "Quota"
+reset_confirm()
+opts.onSaveAction("load"); opts.onSaveAction("load")
+view = fakeUI.latest; fail_field = nil
+notice_has("已回滚")
+check(realgame.Money == 777 and realgame.Day == 12 and realgame.Upgrades == 9 and realgame.Quota == 25,
+      "failed apply rolled back all earlier writes")
+check(realgame.Phase == 1 and count_native("startday") >= 1, "best-effort recovery started previous run's airport")
+local slot1 = assert(io.open("C:/Users/Public/TJ20Plus-sim-v41/TJ20Plus/Saves/slot-01.tjsave", "rb"))
+local s1text = slot1:read("*a"); slot1:close()
+check(s1text:find("money=2222", 1, true) ~= nil, "failed load leaves save file untouched")
 
--- 6. select slot 2 then delete with two clicks
+-- 4b. A hard startday failure is reported as start failure.
+realgame.Money = 555; realgame.Day = 13; native_mode = "startfail"
+reset_confirm(); opts.onSaveAction("load"); opts.onSaveAction("load")
+notice_has("重新进入当天机场时失败")
+native_mode = "ok"
+
+-- 5. Multiple slots can be created from any phase; six is the limit.
+realgame.Phase = 6; realgame.Money = 3000; realgame.Day = 15
+for i = 2, 6 do
+  realgame.Money = 1000 + i; realgame.Day = 15 + i; realgame.Phase = 6
+  reset_confirm(); opts.onSaveAction("new")
+  check(tostring(fakeUI.latest.saveNotice):find("已新建存档 " .. i, 1, true) ~= nil, "created slot " .. i)
+end
+view = fakeUI.latest
+check(view.saveEnabled.new == false, "new disabled when all six slots are full")
+opts.onSaveAction("new"); notice_has("6 个存档槽已满")
+check(view.saveSlots[6].line:find("$1,006", 1, true) ~= nil, "slot6 captures money")
+check(view.saveSlots[6].title:find("第 21 天", 1, true) ~= nil, "slot6 captures day")
+
+-- 6. Delete via confirmation frees a slot while the game is mid-flight.
 opts.onSaveSelect(2)
-view = fakeUI.latest
-check(view.saveSelected == 2, "slot2 selected")
-check(view.saveEnabled.delete == true, "delete enabled slot2")
+check(fakeUI.latest.saveSelected == 2, "slot2 selected")
 opts.onSaveAction("delete")
-view = fakeUI.latest
-check(view.saveLabels.delete == "确认删除", "first delete arms confirm")
+check(fakeUI.latest.saveLabels.delete == "确认删除", "first delete arms confirmation")
 opts.onSaveAction("delete")
-view = fakeUI.latest
-check(view.saveNotice:find("已删除存档 2", 1, true) ~= nil, "delete notice: " .. tostring(view.saveNotice))
-check(view.saveSlots[2].title:find("空存档", 1, true) ~= nil, "slot2 empty after delete")
-check(view.saveEnabled.new == true, "new enabled again after delete")
-local deletedBak = io.open("C:/Users/Public/TJ20Plus-sim-v4/TJ20Plus/Saves/slot-02.tjsave.bak", "rb")
-check(deletedBak ~= nil, "delete keeps .bak"); if deletedBak then deletedBak:close() end
+notice_has("已删除存档 2")
+check(fakeUI.latest.saveSlots[2].title:find("空存档", 1, true) ~= nil, "slot2 empty after delete")
+check(fakeUI.latest.saveEnabled.new == true, "delete makes room for new again")
+local deleted_bak = assert(io.open("C:/Users/Public/TJ20Plus-sim-v41/TJ20Plus/Saves/slot-02.tjsave.bak", "rb"))
+deleted_bak:close()
 
--- 7. rollback on write failure: select slot1 (2222/day4); arm load, make live 2222 -> then mutate to777 and fail on Quota write
-realgame.Money = 2222; realgame.Day = 4; realgame.Upgrades = 5; realgame.SelectedContract = -1
+-- 7. No TJGameState at all: buttons disabled and a clear notice, no native call.
 opts.onSaveSelect(1)
--- corrupt slot1 slightly so it loads? No: snapshot in slot1 currently after overwrite (2222/day4). Instead mutate live to different state, load.
-realgame.Money = 777; realgame.Day = 8; realgame.Upgrades = 9; realgame.Quota = 10
-fail_field = "Quota"
-opts.onSaveAction("load")
-opts.onSaveAction("load")
-view = fakeUI.latest
-fail_field = nil
-check(view.saveNotice:find("读取失败", 1, true) ~= nil, "rollback failure notice: " .. tostring(view.saveNotice))
-check(realgame.Money == 777 and realgame.Day == 8 and realgame.Upgrades == 9 and realgame.Quota == 10, "rollback restores original live values")
-check(view.saveSlots[1].line:find("$2,222", 1, true) ~= nil, "save file itself unaffected by failed apply")
-
--- 8. out of lounge: new/load/overwrite disabled, delete remains possible, notice explains
-realgame.bStaging = false
+local before = #native_log
+game_create = false
 refresh()
 view = fakeUI.latest
-check(view.saveEnabled.new == false and view.saveEnabled.load == false and view.saveEnabled.overwrite == false, "edit disabled outside lounge")
-check(view.saveEnabled.delete == true, "delete still allowed outside lounge")
-opts.onSaveAction("new")
-view = fakeUI.latest
-check(view.saveNotice:find("机组休息室", 1, true) ~= nil, "not-in-lounge notice: " .. tostring(view.saveNotice))
-opts.onSaveAction("load")
-view = fakeUI.latest
-check(view.saveNotice:find("机组休息室", 1, true) ~= nil, "blocked load notice")
+check(view.saveEnabled.new == false and view.saveEnabled.load == false and view.saveEnabled.overwrite == false,
+      "edits disabled without a game state")
+check(view.saveEnabled.delete == true, "existing slot can still be deleted without a game state")
+opts.onSaveAction("new"); notice_has("当前没有可用的游戏进度")
+opts.onSaveAction("load"); notice_has("当前没有可用的游戏进度")
+check(#native_log == before, "no native helper calls without game state")
+game_create = true
+refresh()
+check(fakeUI.latest.saveEnabled.new == true and fakeUI.latest.saveEnabled.load == true, "state resumes when game objects return")
 
--- 9. corrupt slot view
-realgame.bStaging = true
-local bad = io.open("C:/Users/Public/TJ20Plus-sim-v4/TJ20Plus/Saves/slot-03.tjsave", "wb")
+-- 8. Corrupt slot view/overwrite still handled, and load stays refused.
+local bad = assert(io.open("C:/Users/Public/TJ20Plus-sim-v41/TJ20Plus/Saves/slot-03.tjsave", "wb"))
 bad:write("TJ20PLUS_SAVE_V1\nthis is garbage"); bad:close()
 opts.onSaveSelect(3)
 view = fakeUI.latest
-check(view.saveSlots[3].title:find("已损坏", 1, true) ~= nil, "corrupt slot title: " .. tostring(view.saveSlots[3].title))
-check(view.saveEnabled.load == false and view.saveEnabled.overwrite == true and view.saveEnabled.delete == true, "corrupt slot load disabled, overwrite/delete enabled")
-opts.onSaveAction("load")
-view = fakeUI.latest
-check(view.saveNotice:find("损坏", 1, true) ~= nil, "corrupt load notice")
+check(view.saveSlots[3].title:find("已损坏", 1, true) ~= nil, "corrupt slot title: " .. view.saveSlots[3].title)
+check(view.saveEnabled.load == false and view.saveEnabled.overwrite == true and view.saveEnabled.delete == true,
+      "corrupt slot: load disabled, overwrite/delete enabled")
+opts.onSaveAction("load"); notice_has("损坏")
+realgame.Money = 4321; realgame.Day = 22; realgame.Phase = 3
 opts.onSaveAction("overwrite")
-check(fakeUI.latest.saveLabels.overwrite == "确认覆盖", "corrupt slot can be overwritten after confirm")
+check(fakeUI.latest.saveLabels.overwrite == "确认覆盖", "corrupt slot overwrite arms confirmation")
 opts.onSaveAction("overwrite")
-view = fakeUI.latest
-check(view.saveSlots[3].line:find("$777", 1, true) ~= nil, "overwritten corrupt slot uses live 777: " .. tostring(view.saveSlots[3].line))
+notice_has("已覆盖存档 3")
 
--- 10. legacy English mode + start-up thread still runs safely
-opts.onCycleLanguage(); opts.onCycleLanguage(); opts.onCycleLanguage()
+-- 9. Startup worker still runs harmlessly and only invokes "apply".
 for _, th in ipairs(threads) do pcall(th.fn) end
-check(#exec_log >= 1, "startup helper invoked")
-print("MAIN_SAVE_HARNESS_OK", #views, "views;", #exec_log, "exec calls")
+local apply_calls = 0
+for _, c in ipairs(exec_log) do if c:find(" apply ", 1, true) then apply_calls = apply_calls + 1 end end
+check(apply_calls >= 1, "startup helper apply was invoked")
+print("MAIN_SAVE_V41_HARNESS_OK", #views, "views;", #exec_log, "helper invocations")
 '''
 try:
     lua.execute(lua_script)
 except Exception as exc:
-    print("MAIN_SAVE_HARNESS_FAILED:", exc)
+    print("MAIN_SAVE_V41_HARNESS_FAILED:", exc)
     sys.exit(1)

@@ -18,7 +18,7 @@ Raise the room limit from the vanilla **6** players to **6–20** (default **20*
 
 ## Quick start
 
-1. Download the latest **`TJ20Plus-v4.0.1.zip`** from the [Releases](../../releases/latest) page.
+1. Download the latest **`TJ20Plus-v4.1.0.zip`** from the [Releases](../../releases/latest) page.
 2. Fully exit _ALL PASSENGERS BUCKLE UP_.
 3. Extract the ZIP to a normal folder outside the game directory (for example, Desktop).
 4. Double-click **`Install.bat`**.
@@ -36,7 +36,7 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 - **Adjustable glass opacity** — a **Glass opacity** slider (35%–95%) controls the frost tint on the glass panel; it persists to `config.txt` as `glassopacity=` and is restored at launch.
 - **Scale everything from 20% to 300%** — the **Interface size** slider at the top-right of the panel live-scales the entire panel, including blur, rounded shapes, icons, fields and text together, with a live percentage. Values persist as `uiscale=` and restore on launch; 100% is the v3.1.0 default size.
 - **Drag the header to move the panel** — hold the title/header area and drag to any position. The size-slider strip always stays reachable; when the whole panel fits on screen it is clamped fully on-screen, and when zoomed larger than the display you can still reach the slider to shrink it again.
-- **Built-in six-slot save manager (v4.0.0)** — on the **Saves** tab you can **New**, **Load**, **Overwrite** or **Delete** each of six slots; load, overwrite and delete ask for a second click to confirm. It saves 13 whitelisted key values (day, money, upgrades, rescue lines, quota progress, flights left, cycle, biome/sky, selected contract and fired flag), verifies every field after writing and rolls back on failure. See [Save management](#4-save-management-v400).
+- **Six-slot save manager (added v4.0.0, available anywhere since v4.1.0):** in the **Saves** tab, **New / Load / Overwrite / Delete** work on six slots, with two-step confirmation for Load/Overwrite/Delete. **You can save in the lounge, at the airport or during a flight.** Loading first backs up your current run, then returns to the airport on the saved day and restarts it with the stored values. Only **13 key values** are saved (money, day, quota, upgrades, rescue lines, flights left, cycle, biome/sky and selected contract); no in-flight scene or player position is recorded. See [Save management](#4-save-management-v410--save-and-load-at-any-gameplay-stage).
 - **UI usability fixes (v4.0.1)** — the header **Interface size** slider now accepts mouse dragging on every tab (its ZOrder 1200 sits above the page canvases), and save actions now use clearly distinct enabled vs disabled materials, labels and hairline rims in both Light and Dark themes.
 - **Organised tabs (v4.0.0)** — the panel is split into **Play** (player limit + Apply/Reset), **Saves** (slot library) and **Appearance** (theme, language, hotkey, glass opacity). The Interface size slider and close button stay in the header on every tab.
 - **Bilingual UI** — complete **简体中文** and **English** text. Default **Auto** follows the game language; you can also select a language manually and it is remembered.
@@ -54,7 +54,7 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 | Steam AppID | `5734740` |
 | Platform | Windows 10 / 11 x64 |
 | Mod loader | RE-UE4SS **v4.0.0** (bundled in the release ZIP) |
-| Mod version | TJ20Plus **v4.0.1** |
+| Mod version | TJ20Plus **v4.1.0** |
 | Author | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
 Other game builds are **not** claimed to be compatible. The native helper refuses to patch unknown signatures; meanwhile the purely Lua UI can still be opened.
@@ -94,34 +94,35 @@ Tips:
 - **Bounds** — whenever the whole panel fits on screen it stays fully on-screen. Above that size, the bounds keep the top **Interface size** strip reachable so you can always shrink or drag it back. The position is a per-session layout (reset on relaunch); the size percentage is persisted.
 - 100% is the earlier default size; 20% is the minimum and 300% the maximum.
 
-### 4. Save management (v4.0.0)
+### 4. Save management (v4.1.0 — save and load at any gameplay stage)
 
-Press **F3**, then click the second tab **Saves** (「存档」 in the Chinese UI). Everything related to progress backups lives here rather than being mixed with capacity and theme controls.
+Press **F3**, then open the second tab **Saves**.
 
-1. Create a flight and remain in the **crew lounge** (not yet in flight). From the main menu or during a flight the page explains why and disables **New / Load / Overwrite**; old slots can still be deleted.
-2. Select one of the **six slot cards** on the left, then click **New save**, **Load**, **Overwrite** or **Delete**. When all six slots are full, New is disabled and a hint appears: overwrite or delete one first.
-3. **Load, overwrite and delete need two consecutive clicks.** After the first click the same button changes to **Confirm load / Confirm overwrite / Confirm delete**; click it again to execute. Selecting another slot, switching tabs or closing the panel cancels an unresolved confirmation.
-4. Before a load the current progress is kept as `before-load.tjsave`; before an overwrite or delete the old slot is backed up as `slot-0N.tjsave.bak`. A load applies the snapshot and then reads every field back; if anything fails it immediately restores the pre-load values.
-5. A slot whose file is corrupt or incomplete is shown as **Corrupted**. It is never loaded, but you can select it and overwrite it with a new save or delete it.
+1. **When it is available:** as long as an active game state exists (`TJGameState`), you can **create, overwrite and load** from the crew lounge, the airport/terminal, during a flight or on results. Being in the airport or in flight no longer disables the buttons. They are grey only on the title/loading screen when no run can be read; existing slots can still be deleted.
+2. Pick one of the **six slots** on the left, then use **New save**, **Load**, **Overwrite** or **Delete**. When all six are occupied, New is disabled until you overwrite or delete one.
+3. **Load, overwrite and delete require two consecutive clicks** — the same button changes to **Confirm …** after the first click. Changing slot/tab or closing the panel cancels the pending confirmation. Load/overwrite first keeps the current run in `Saves\before-load.tjsave`; overwrite/delete keeps the old slot as `slot-0N.tjsave.bak`.
+4. **What Load does:** the mod asks the game to run its own return-to-lobby → airport-refresh routines, clears the leftover boarding timers, writes the 13 whitelisted values back with a read-back check, and then has the game enter the **airport on the saved `Day`** through its boarding entry point. It is a restart of that saved day with the saved key progress — not a rewind to the exact second in flight. Passengers, cargo, aircraft pose and queue/airport actors are not preserved.
+5. If a write or verification fails, changed fields are rolled back and the game tries to recover the airport. If switching fails, the UI reports it and leaves `before-load.tjsave` as a fallback. Corrupt slots are marked **Damaged**, never loaded, and can still be overwritten or deleted.
 
-**Saved fields (whitelist, 13 total):** `Money`, `Upgrades`, `RescueLines`, `Quota`, `QuotaEarned`, `FlightsLeft`, `Cycle`, `Day`, `HereBiome`, `HereSky`, `DaySky`, `SelectedContract`, `bFired`. Each card summarises day, money, flights left, upgrades, rescue lines, quota progress and the saved time.
+**Saved fields (whitelist, 13 total):** `Money`, `Upgrades`, `RescueLines`, `Quota`, `QuotaEarned`, `FlightsLeft`, `Cycle`, `Day`, `HereBiome`, `HereSky`, `DaySky`, `SelectedContract`, `bFired`. Cards show day, money, flights left, upgrades, rescue lines, quota progress and save time. The on-disk format is still v4.0's `TJ20PLUS_SAVE_V1`; old saves remain readable.
 
 **Scope and limitations — read first:**
 
-- This is an in-mod **numeric progress checkpoint**, not a snapshot of the full game: it does not save position, orientation, aircraft pose, passengers, baggage, doors or other level actors, the contract list contents, cosmetics or multiplayer session state. Only the selected-contract id is stored; if that id is unavailable in the current save it falls back to `-1` (none).
-- Loading keeps you in the crew lounge; choose/confirm the flight normally afterwards. In multiplayer, only the host alone in the lounge should load or overwrite. Saves are not synced to other clients.
-- There are six slots, no timed autosave and no cloud sync. Files are written to the mod's own folder and never touch the game's official save. Back up `Saves` before deleting the mod by hand; `Uninstall.ps1` copies non-empty saves to a sibling `TJ20Plus-Saves-backup` folder before removing the mod.
+- This is a **key-progress checkpoint**, not a full world snapshot: it does not save position/facing, aircraft pose, passengers/baggage/cargo/doors, contract contents, cosmetics, weather cells, multiplayer session state or phase timers. Only the selected-contract id is stored; if that id is unavailable in the current run, loading falls back to `-1` (none).
+- Loading returns your current session to the saved day's airport. In multiplayer only the host should use it when it will not disrupt others; saves are **not synced** and other clients are not teleported. Single-player is the safe case.
+- Six slots, no timed autosave, no cloud sync. Files live only in the mod folder and never touch the official save. Back up `Saves` if you uninstall manually; `Uninstall.ps1` first copies non-empty saves to `TJ20Plus-Saves-backup`.
+- The native routines `ReturnToLobby`, `AirportRefresh` and `BeginBoarding` belong to this tested build `v1.0.0-27472029`. The helper verifies their machine-code signatures first and refuses other builds. **Confirmed working by the user in the live game on this machine (2026-12-27)** — see the verification table for the logged evidence.
 
 **Where saves live / format:**
 
 ```text
-...\\Win64\\ue4ss\\Mods\\TJ20Plus\\Saves\\
+...\Win64\ue4ss\Mods\TJ20Plus\Saves\
   slot-01.tjsave … slot-06.tjsave      six UTF-8 text slots with format version, build marker and checksum
   slot-0N.tjsave.bak                   previous version before overwrite/delete
   before-load.tjsave                   current progress before the most recent load
 ```
 
-Files contain only whitelisted numeric values plus format markers. Loading parses against the whitelist, validates each field and reads values back after writing; **it never executes code from a save file**. Copy the six files to migrate slots; copy one back under the same name to restore it. The `build` marker records the source build and is not used to reject a load; missing fields, wrong types or illegal characters mark that slot as corrupt.
+Only whitelisted numeric values and format markers are stored. Loading parses against the whitelist, validates every field and reads it back after writing; **it never executes code from a save file**. Copy the six files to migrate slots. The `build` marker is only recorded, not a rejection criterion; missing fields, wrong types or illegal characters mark a slot corrupt.
 
 ### 5. Change the interface language
 
@@ -167,7 +168,7 @@ You can edit the file in Notepad while the game is closed; normally you never ne
 
 ### Option A — one-click installer (recommended)
 
-1. Download `TJ20Plus-v4.0.1.zip` from [Releases](../../releases/latest) and extract it.
+1. Download `TJ20Plus-v4.1.0.zip` from [Releases](../../releases/latest) and extract it.
 2. Exit the game completely.
 3. Run `Install.bat`.
    - Locates Steam and the demo automatically.
@@ -231,6 +232,10 @@ TJ20Plus is tested on the real game installation, not only analysed statically. 
 | v4.0.1 header size-slider layering + model regression | **Passed (offline UMG mock)** | Updated `tests/test_appleui_live_mock.py`: `V401_REGRESSIONS_OK sliderZ=1200 uiScale=1.80 leftDelta=496.0`; asserts the native Slider ZOrder is 1200, above all three page canvases, native value 1.8 updates `uiScale`, label `180%` and moves the frame; `APPLEUI_LIVE_MOCK_OK objects=385` |
 | v4.0.1 enabled/disabled save-action tokens in Light + Dark | **Passed (token-level offline check)** | Mock assertions require disabled background, label and rim to differ from every enabled action/accent in both themes; enabled neutral and destructive fills are stronger than disabled. Not a pixel or real-game contrast measurement |
 | v4.0.1 post-fix real mouse drag / save buttons | **Not verified in this session** | User was actively playing and asked not to be disturbed; no restart, injection or input was sent. Only the on-disk files are v4.0.1; the running process keeps its previously loaded scripts until the next user-initiated launch |
+| v4.1.0 save at any stage + load back to the airport (offline automation) | **Passed (offline mock)** | Real `main.lua` + `SaveManager.lua` under Lua 5.4: `MAIN_SAVE_V41_HARNESS_OK 56 views; 10 helper invocations`. Covers saving in flight, two-step load/overwrite, the `leaveflight → startday` order, restoring/verifying the 13 values, rollback on write failure, no value changes when switching fails, six full slots, corrupt slots and delete. |
+| v4.1.0 UI regressions (offline UMG mock) | **Passed (offline mock)** | `tests/test_appleui_live_mock.py`: `V401_REGRESSIONS_OK ...`, `APPLEUI_LIVE_MOCK_OK objects=385`, `APPLEUI_LIVE_MOCK_LOG_OK`, together with the real `SaveManager.lua` unit tests. These are not pixel or real-input evidence. |
+| v4.1.0 native entry signatures against the running game (read-only) | **Passed (read-only)** | `TJ20Helper.exe status` from the updated installed folder: `nativeSignatures=True`, both player limits read 20. It only read signatures/current fields; **`leaveflight/startday` were not called and no live memory was written**. |
+| v4.1.0 real in-game save, load and return to the saved day's airport | **Passed — user-confirmed in the live game** | **Confirmed by the user in the live game (2026-12-27 22:54–22:56)** — the user replied “可以用了” (“it works now”). The installed `TJ20Plus.log` records 22:54:10 `save created slot=1 build=1.0.0-27472029 mod=4.1.0`; 22:54:13 `save load begin slot=1 guard=before-load.tjsave mod=4.1.0`; helper `leaveflight ok pid=31688 phase=0 staging=False day=2 money=328 quota=1500 earned=328`; `startday ok pid=31688 phase=1 staging=False day=2 money=328 quota=1500 earned=328`; 22:54:20 `save loaded slot=1 guard=before-load.tjsave phase=airport mod=4.1.0`. This directly confirms a live save on Day 2 followed by a load back to the airport on that day with the key values intact. This is user/log confirmation, not an automated screenshot assertion. |
 | Two Steam accounts, >6 players and late join end-to-end | **Not verified locally** | Only one Steam account is available; a second instance on the same account stops at “Connecting to Steam…”. We do not claim unverified multiplayer success |
 
 ### About late join and the remaining risk
@@ -248,7 +253,7 @@ The one thing that cannot be exercised on a single Steam account is the moment a
 | Buttons do not react | Keep the game window in the foreground and move the mouse over the panel once; the custom UI uses the engine’s real pointer plus UMG `UButton` hit-testing. |
 | A newly created room is still 6 players | Apply the new limit first, then **leave the old room and host a new one**. Existing Steam lobbies are not re-advertised in place. |
 | A mod update broke after a game patch | Do not look for a way to force-write memory. The signature guard prevents damage; a new version must remap the RVAs/signatures documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). |
-| Saves tab buttons are greyed out | New / Load / Overwrite only work in the **crew lounge**: create a flight but do not click Start. From the menu or in flight only Delete is available for old slots. Load, overwrite and delete each require a second click on the Confirm button. |
+| Saves tab buttons are greyed out | New / Load / Overwrite are disabled only when no active run can be read (e.g. title screen or loading). The lounge, airport and in-flight states are all supported. An empty slot cannot be loaded and New is disabled with six slots occupied — this is normal. Load, overwrite and delete each require a second click on the Confirm button. |
 | A slot says Corrupted | Its file has missing fields, illegal numbers or is not a TJ20Plus `.tjsave`. Select it and choose Overwrite to replace it with the current run, or Delete to remove it. |
 | Completely restore vanilla | Run `Uninstall.bat` and restart the game; all memory patches disappear when the process exits. Non-empty mod saves are backed up to `TJ20Plus-Saves-backup` before removal; see Uninstall. |
 
@@ -306,7 +311,8 @@ This release targets the Steam demo build `1.0.0-27472029`. Other builds are not
 ├─ helper_src/TJ20Helper.cs         C# source of the native helper
 ├─ redist/UE4SS_v4.0.0.zip          unmodified official UE4SS release + its license
 ├─ docs/
-│  ├─ RELEASE_NOTES_v4.0.1.md       v4.0.1 release notes
+│  ├─ RELEASE_NOTES_v4.1.0.md       v4.1.0 release notes
+│  ├─ RELEASE_NOTES_v4.0.1.md       v4.0.1 release notes (historical)
 │  ├─ TEST_REPORT.md                test evidence and limitations
 │  ├─ ARCHITECTURE.md               reverse-engineering notes, RVAs, why two patches
 │  ├─ ModMenu-LOCAL-CHANGES.md      every local modification to vendored ModMenu
@@ -314,7 +320,7 @@ This release targets the Steam demo build `1.0.0-27472029`. Other builds are not
 │  └─ screenshots/                  real Chinese and English panel screenshots
 └─ tools/
    ├─ build.ps1                     rebuild TJ20Helper.exe from source
-   └─ package.ps1                   create dist/TJ20Plus-v4.0.1.zip and its SHA-256
+   └─ package.ps1                   create dist/TJ20Plus-v4.1.0.zip and its SHA-256
 ```
 
 ## Build and package from source
@@ -327,7 +333,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1` rebuilds `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe` from `helper_src\TJ20Helper.cs`.
-- `tools\package.ps1` produces `dist\TJ20Plus-v4.0.1.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
+- `tools\package.ps1` produces `dist\TJ20Plus-v4.1.0.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
 - Lua files are plain text interpreted by UE4SS; they need no compilation.
 
 ## Contributing, security and license

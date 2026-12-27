@@ -2,12 +2,18 @@
 // Author: HunNingTuu (https://github.com/k694631546-sketch)
 // Source: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod
 // For the All Passengers Buckle Up Demo build 1.0.0-27472029.
-// It only adjusts two immediate values in the *running* game process. It does not
-// modify files on disk, does not create persistent services, and does not open
-// network connections. Source is provided under the MIT licence.
+//
+// Session limits: verifies two byte signatures, then adjusts two immediate
+// constants in the running game process (never on disk).
+// Airport restore: for the local save feature, verifies three further native
+// signatures and invokes the game's own "return to lobby" / "begin boarding"
+// routines from a short, self-contained thread stub. No DLL is injected and
+// nothing is persisted by this helper. It opens no network connections.
+// Source is provided under the MIT licence.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 
@@ -16,7 +22,9 @@ static class TJ20Helper
     const uint PROCESS_VM_OPERATION = 0x0008;
     const uint PROCESS_VM_READ = 0x0010;
     const uint PROCESS_VM_WRITE = 0x0020;
+    const uint PROCESS_CREATE_THREAD = 0x0002;
     const uint PROCESS_QUERY_INFORMATION = 0x0400;
+    const uint ACCESS = PROCESS_VM_OPERATION | PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_CREATE_THREAD | PROCESS_QUERY_INFORMATION;
 
     // RVA of the FOnlineSessionSettings construction mov in the host-creation routine.
     const long SESSION_SETTINGS_RVA = 0x4A3856F;
@@ -24,6 +32,19 @@ static class TJ20Helper
     const long GAME_SESSION_RVA = 0x4A47712;
     const int MIN_LIMIT = 6;
     const int MAX_LIMIT = 20;
+
+    // Native game routines used only by the save system's load-to-airport path.
+    const long RETURN_TO_LOBBY_RVA = 0x4A52D70; // void(GameMode*, bool nextDay)
+    const long REFRESH_AT_AIRPORT_RVA = 0x4A4D6D0; // void(GameMode*)
+    const long BEGIN_BOARDING_RVA = 0x4A548E0; // void(GameMode*): rebuild the airport from Phase==Lobby
+
+    static readonly byte[] RETURN_TO_LOBBY_SIG = Hex("48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 50 44 0F B6 E2 48 8B F9 E8 B5 2D B9 FD 33 F6 48 39 B7");
+    static readonly byte[] REFRESH_AT_AIRPORT_SIG = Hex("48 8B C4 48 89 70 18 48 89 78 20 55 48 8D 68 E8 48 81 EC 10 01 00 00 0F 29 70 E8 48 8B 05 8E 89 F6 04 48 33 C4 48 89 45 F0 48 8B F1 33 FF E8 4D");
+    static readonly byte[] BEGIN_BOARDING_SIG = Hex("40 55 53 56 48 8D 6C 24 B9 48 81 EC 00 01 00 00 48 8B 05 89 17 F6 04 48 33 C4 48 89 45 07 48 83 B9 08 03 00 00 00 48 8B F1 0F 84 DF 05 00 00 33");
+
+    const uint THREAD_MAGIC_LEAVE = 0x544A3231; // "TJ21"
+    const uint THREAD_MAGIC_START = 0x544A3232; // "TJ22"
+    const uint NATIVE_TIMEOUT_MS = 20000;
 
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
@@ -35,6 +56,36 @@ static class TJ20Helper
     static extern bool VirtualProtectEx(IntPtr h, IntPtr addr, IntPtr size, uint newProtect, out uint oldProtect);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern IntPtr VirtualAllocEx(IntPtr h, IntPtr addr, UIntPtr size, uint allocType, uint protect);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool VirtualFreeEx(IntPtr h, IntPtr addr, UIntPtr size, uint freeType);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern IntPtr CreateRemoteThread(IntPtr h, IntPtr attrs, UIntPtr stack, IntPtr start, IntPtr param, uint flags, out uint tid);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern uint WaitForSingleObject(IntPtr h, uint ms);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool GetExitCodeThread(IntPtr h, out uint code);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool FlushInstructionCache(IntPtr h, IntPtr start, UIntPtr size);
+
+    class GameStateInfo
+    {
+        public byte Phase;
+        public bool Staging;
+        public int Money;
+        public int Quota;
+        public int QuotaEarned;
+        public int Day;
+    }
+
+    static byte[] Hex(string s)
+    {
+        s = s.Replace(" ", "").Trim();
+        byte[] b = new byte[s.Length / 2];
+        for (int i = 0; i < b.Length; i++) b[i] = byte.Parse(s.Substring(i * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        return b;
+    }
 
     static string LogPath
     {
@@ -102,19 +153,200 @@ static class TJ20Helper
         return best;
     }
 
+    static bool SamePrefix(byte[] actual, byte[] expected)
+    {
+        if (actual == null || actual.Length < expected.Length) return false;
+        for (int i = 0; i < expected.Length; i++) if (actual[i] != expected[i]) return false;
+        return true;
+    }
+
+    static bool CheckNativeSignatures(IntPtr hp, long baseAddr)
+    {
+        bool ret = SamePrefix(Read(hp, baseAddr + RETURN_TO_LOBBY_RVA, RETURN_TO_LOBBY_SIG.Length), RETURN_TO_LOBBY_SIG);
+        bool refresh = SamePrefix(Read(hp, baseAddr + REFRESH_AT_AIRPORT_RVA, REFRESH_AT_AIRPORT_SIG.Length), REFRESH_AT_AIRPORT_SIG);
+        bool begin = SamePrefix(Read(hp, baseAddr + BEGIN_BOARDING_RVA, BEGIN_BOARDING_SIG.Length), BEGIN_BOARDING_SIG);
+        return ret && refresh && begin;
+    }
+
+    static long ParseAddressArg(string raw)
+    {
+        if (string.IsNullOrEmpty(raw)) throw new ArgumentException("empty address");
+        string s = raw.Trim();
+        if (s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) s = s.Substring(2);
+        if (s.Length == 0 || s.Length > 15) throw new ArgumentException("bad address");
+        long v;
+        if (!long.TryParse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v) || v <= 0)
+            throw new ArgumentException("bad address");
+        return v;
+    }
+
+    static GameStateInfo ReadState(IntPtr hp, long gmAddr, long gsAddr)
+    {
+        byte[] ptr = Read(hp, gmAddr + 0x308, 8);
+        long actualGs = BitConverter.ToInt64(ptr, 0);
+        if (actualGs != gsAddr)
+            throw new InvalidOperationException("GameState pointer mismatch gm+0x308=0x" + actualGs.ToString("X") + " expected=0x" + gsAddr.ToString("X"));
+        byte[] b = Read(hp, gsAddr + 0x300, 0x30);
+        byte[] day = Read(hp, gsAddr + 0x330, 4);
+        GameStateInfo s = new GameStateInfo();
+        s.Staging = b[4] != 0;
+        s.Phase = b[0x11];
+        s.Money = BitConverter.ToInt32(b, 0x18);
+        s.Quota = BitConverter.ToInt32(b, 0x20);
+        s.QuotaEarned = BitConverter.ToInt32(b, 0x24);
+        s.Day = BitConverter.ToInt32(day, 0);
+        return s;
+    }
+
+    static string Describe(GameStateInfo s)
+    {
+        return "phase=" + s.Phase + " staging=" + s.Staging + " day=" + s.Day + " money=" + s.Money + " quota=" + s.Quota + " earned=" + s.QuotaEarned;
+    }
+
+    static void AppendBytes(List<byte> b, params byte[] more) { b.AddRange(more); }
+
+    static void AppendMovRegImm64(List<byte> b, byte rex, byte opcode, long imm)
+    {
+        b.Add(rex); b.Add(opcode); b.AddRange(BitConverter.GetBytes(imm));
+    }
+
+    static byte[] BuildLeaveStub(long baseAddr, long gmAddr)
+    {
+        List<byte> c = new List<byte>();
+        // push rbx; sub rsp,0x20 -> two native calls with 32-byte shadow space.
+        AppendBytes(c, 0x53, 0x48, 0x83, 0xEC, 0x20);
+        AppendBytes(c, 0x48, 0xBB); c.AddRange(BitConverter.GetBytes(gmAddr)); // mov rbx, gm
+        // mov rcx,rbx; xor edx,edx; mov rax, ReturnToLobby; call rax
+        AppendBytes(c, 0x48, 0x8B, 0xCB, 0x33, 0xD2);
+        AppendMovRegImm64(c, 0x48, 0xB8, baseAddr + RETURN_TO_LOBBY_RVA);
+        AppendBytes(c, 0xFF, 0xD0);
+        // mov rcx,rbx; mov rax, RefreshAtAirport; call rax
+        AppendBytes(c, 0x48, 0x8B, 0xCB);
+        AppendMovRegImm64(c, 0x48, 0xB8, baseAddr + REFRESH_AT_AIRPORT_RVA);
+        AppendBytes(c, 0xFF, 0xD0);
+        // mov eax, magic; add rsp,0x20; pop rbx; ret
+        c.Add(0xB8); c.AddRange(BitConverter.GetBytes(THREAD_MAGIC_LEAVE));
+        AppendBytes(c, 0x48, 0x83, 0xC4, 0x20, 0x5B, 0xC3);
+        return c.ToArray();
+    }
+
+    static byte[] BuildStartDayStub(long baseAddr, long gmAddr)
+    {
+        List<byte> c = new List<byte>();
+        // sub rsp,0x28; mov rcx, gm; mov rax, BeginBoarding; call rax; mov eax, magic; add rsp,0x28; ret
+        AppendBytes(c, 0x48, 0x83, 0xEC, 0x28);
+        AppendMovRegImm64(c, 0x48, 0xB9, gmAddr);
+        AppendMovRegImm64(c, 0x48, 0xB8, baseAddr + BEGIN_BOARDING_RVA);
+        AppendBytes(c, 0xFF, 0xD0);
+        c.Add(0xB8); c.AddRange(BitConverter.GetBytes(THREAD_MAGIC_START));
+        AppendBytes(c, 0x48, 0x83, 0xC4, 0x28, 0xC3);
+        return c.ToArray();
+    }
+
+    static uint RunStub(IntPtr hp, byte[] stub, uint expectedMagic, string tag)
+    {
+        IntPtr remote = IntPtr.Zero, thread = IntPtr.Zero;
+        bool created = false, completed = false;
+        try
+        {
+            remote = VirtualAllocEx(hp, IntPtr.Zero, new UIntPtr((uint)stub.Length), 0x3000, 0x40);
+            if (remote == IntPtr.Zero) throw new InvalidOperationException("VirtualAllocEx failed err=" + Marshal.GetLastWin32Error());
+            IntPtr written;
+            if (!WriteProcessMemory(hp, remote, stub, new IntPtr(stub.Length), out written) || written.ToInt32() != stub.Length)
+                throw new InvalidOperationException("WriteProcessMemory(stub) failed err=" + Marshal.GetLastWin32Error());
+            FlushInstructionCache(hp, remote, new UIntPtr((uint)stub.Length));
+            uint tid;
+            thread = CreateRemoteThread(hp, IntPtr.Zero, UIntPtr.Zero, remote, IntPtr.Zero, 0, out tid);
+            if (thread == IntPtr.Zero) throw new InvalidOperationException("CreateRemoteThread failed err=" + Marshal.GetLastWin32Error());
+            created = true;
+            uint wait = WaitForSingleObject(thread, NATIVE_TIMEOUT_MS);
+            if (wait == 0)
+            {
+                uint code;
+                if (!GetExitCodeThread(thread, out code)) throw new InvalidOperationException("GetExitCodeThread failed err=" + Marshal.GetLastWin32Error());
+                completed = true;
+                Log("native " + tag + " thread finished tid=" + tid + " exit=0x" + code.ToString("X") + " stubLen=" + stub.Length);
+                if (code != expectedMagic) throw new InvalidOperationException("unexpected thread exit code 0x" + code.ToString("X"));
+                return code;
+            }
+            if (wait == 0x102) throw new TimeoutException("native " + tag + " timed out after " + NATIVE_TIMEOUT_MS + " ms");
+            throw new InvalidOperationException("WaitForSingleObject returned " + wait + " err=" + Marshal.GetLastWin32Error());
+        }
+        finally
+        {
+            if (thread != IntPtr.Zero) CloseHandle(thread);
+            if (remote != IntPtr.Zero && (!created || completed)) VirtualFreeEx(hp, remote, UIntPtr.Zero, 0x8000);
+        }
+    }
+
+    static int RunNative(IntPtr hp, long baseAddr, int pid, string mode, long gmAddr, long gsAddr)
+    {
+        if (mode == "leaveflight")
+        {
+            GameStateInfo before = ReadState(hp, gmAddr, gsAddr);
+            Log("native leaveflight requested pid=" + pid + " gm=0x" + gmAddr.ToString("X") + " gs=0x" + gsAddr.ToString("X") + " " + Describe(before));
+            byte[] stub = BuildLeaveStub(baseAddr, gmAddr);
+            RunStub(hp, stub, THREAD_MAGIC_LEAVE, "leaveflight");
+            GameStateInfo after = ReadState(hp, gmAddr, gsAddr);
+            if (after.Phase != 0)
+            {
+                Out("ERR leaveflight_phase phase=" + after.Phase);
+                Log("native leaveflight phase verification failed pid=" + pid + " " + Describe(after));
+                return 7;
+            }
+            Log("native leaveflight ok pid=" + pid + " " + Describe(after));
+            Out("OK leaveflight pid=" + pid + " phase=0 staging=" + after.Staging + " day=" + after.Day + " money=" + after.Money);
+            return 0;
+        }
+
+        GameStateInfo pre = ReadState(hp, gmAddr, gsAddr);
+        if (pre.Phase != 0 || pre.Staging)
+        {
+            Out("ERR startday_precondition phase=" + pre.Phase + " staging=" + pre.Staging);
+            Log("native startday refused pid=" + pid + " " + Describe(pre));
+            return 7;
+        }
+        Log("native startday requested pid=" + pid + " gm=0x" + gmAddr.ToString("X") + " gs=0x" + gsAddr.ToString("X") + " " + Describe(pre));
+        byte[] startStub = BuildStartDayStub(baseAddr, gmAddr);
+        RunStub(hp, startStub, THREAD_MAGIC_START, "startday");
+        GameStateInfo done = ReadState(hp, gmAddr, gsAddr);
+        if (done.Phase != 1)
+        {
+            Out("ERR startday_phase phase=" + done.Phase);
+            Log("native startday phase verification failed pid=" + pid + " " + Describe(done));
+            return 7;
+        }
+        Log("native startday ok pid=" + pid + " " + Describe(done));
+        Out("OK startday pid=" + pid + " phase=1 staging=" + done.Staging + " day=" + done.Day + " money=" + done.Money);
+        return 0;
+    }
+
     static int Main(string[] args)
     {
         try
         {
-            if (args.Length < 1) { Out("usage: TJ20Helper.exe apply <6-20> | status"); return 5; }
+            if (args.Length < 1)
+            {
+                Out("usage: TJ20Helper.exe apply <6-20> | status | leaveflight <gmAddr> <gsAddr> | startday <gmAddr> <gsAddr>");
+                return 5;
+            }
             string mode = args[0].ToLowerInvariant();
             int requested = -1;
+            long gmAddr = 0, gsAddr = 0;
+            bool nativeMode = mode == "leaveflight" || mode == "startday";
             if (mode == "apply")
             {
                 if (args.Length < 2 || !int.TryParse(args[1], out requested) || requested < MIN_LIMIT || requested > MAX_LIMIT)
                 { Out("ERR invalid_limit"); return 5; }
             }
-            else if (mode != "status") { Out("ERR unknown_command"); return 5; }
+            else if (mode == "status") { }
+            else if (nativeMode)
+            {
+                if (args.Length < 3) { Out("ERR usage_addresses"); return 5; }
+                try { gmAddr = ParseAddressArg(args[1]); gsAddr = ParseAddressArg(args[2]); }
+                catch (Exception ex) { Out("ERR invalid_address " + ex.Message); return 5; }
+            }
+            else { Out("ERR unknown_command"); return 5; }
 
             Process game = FindGame();
             if (game == null) { Out("ERR game_not_running"); Log("game process not found"); return 2; }
@@ -123,7 +355,7 @@ static class TJ20Helper
             try { baseAddr = game.MainModule.BaseAddress.ToInt64(); }
             catch (Exception ex) { Out("ERR cannot_read_game_module " + ex.Message); Log("module base failed " + ex.Message); return 2; }
 
-            IntPtr hp = OpenProcess(PROCESS_VM_OPERATION | PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_QUERY_INFORMATION, false, pid);
+            IntPtr hp = OpenProcess(ACCESS, false, pid);
             if (hp == IntPtr.Zero) { Out("ERR open_process " + Marshal.GetLastWin32Error()); Log("OpenProcess failed err=" + Marshal.GetLastWin32Error()); return 2; }
             try
             {
@@ -139,10 +371,21 @@ static class TJ20Helper
                     Log("signature mismatch pid=" + pid + " s=" + BitConverter.ToString(s) + " g=" + BitConverter.ToString(g));
                     return 3;
                 }
+                bool nativeSigs = CheckNativeSignatures(hp, baseAddr);
                 if (mode == "status")
                 {
-                    Out("OK pid=" + pid + " base=0x" + baseAddr.ToString("X") + " sessionLimit=" + s[4] + " gameSessionMaxPlayers=" + g[6]);
+                    Out("OK pid=" + pid + " base=0x" + baseAddr.ToString("X") + " sessionLimit=" + s[4] + " gameSessionMaxPlayers=" + g[6] + " nativeSignatures=" + nativeSigs);
                     return 0;
+                }
+                if (nativeMode)
+                {
+                    if (!nativeSigs)
+                    {
+                        Out("ERR unsupported_native_signatures pid=" + pid);
+                        Log("native signature mismatch pid=" + pid);
+                        return 3;
+                    }
+                    return RunNative(hp, baseAddr, pid, mode, gmAddr, gsAddr);
                 }
 
                 byte[] val = BitConverter.GetBytes((uint)requested);
@@ -166,7 +409,7 @@ static class TJ20Helper
         }
         catch (Exception ex)
         {
-            Out("ERR exception " + ex.Message);
+            Out("ERR exception " + ex.GetType().Name + " " + ex.Message);
             Log("EXCEPTION " + ex);
             return 99;
         }

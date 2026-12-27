@@ -1,5 +1,23 @@
 # Changelog
 
+## 4.1.0 — 2026-12-27
+
+### Fixed / 修复
+- **存档不再限制在机组休息室**：移除了 `getSaveGame()` 对 `GameState.bStaging == true` 的硬性门槛。只要游戏存在可读取的 `TJGameState`，休息室、当天机场、航班途中与结算阶段都能新建／覆盖／读取存档；主菜单或加载中才会禁用编辑按钮。空槽不能读取、满六槽不能新建、删除旧槽仍需确认等原有保护不变。存档仍为 `TJ20PLUS_SAVE_V1`，只保存 13 个白名单关键数值，旧档可读。
+- **读取回到存档当天的机场（v4.1.0 原生流程）**：读取先备份 `before-load.tjsave`，再调用验签后的内置辅助入口：`leaveflight` → 本作 `ReturnToLobby(GM,0)` + `AirportRefresh(GM)`；清掉残留的 `bStaging / StartAt / TurnAt`；写入并逐项回读 13 个值；随后 `startday` → 本作 `BeginBoarding(GM)` 进入存档日期的机场；最后再次校验并在必要时重写存档值。写入失败回滚已改字段并尽量恢复机场；`leaveflight` 失败则取消且不改数值。
+- `TJ20Helper.exe` 新增 `leaveflight` / `startday` 子命令和真实进程验签：只调本构建 `1.0.0-27472029` 的固定 RVA，启动前核对三处入口机器码、`GameMode+0x308 == GameState` 以及当前进程路径；验签失败返回退出码 2，不会写未知版本。
+- 界面仍为 F3 →「联机／存档／外观」三栏：存档页文案更新为“随时可保存或读取；读取返回存档当天机场”，v3.2.1 / v4.0.1 的拖动、缩放与按钮状态修复保留。无新增配置键。
+
+### Verified / 验证
+- Lua 5.4 语法解析通过（main.lua、AppleUI.lua、ModMenu input.lua 等）；`tests/test_savemanager.py` 通过。
+- 更新 `tests/test_main_saves.py`（v4.1 harness）：真实 `main.lua` + `SaveManager.lua` 在 Lua 5.4 离线桩运行 56 个视图、10 次受控 helper 调用，覆盖任意阶段新建、两段确认、`leaveflight → startday` 顺序、13 项恢复与校验、写入失败回滚、切换失败不改数值、清残留计时、满槽、损坏槽、删除；输出 `MAIN_SAVE_V41_HARNESS_OK 56 views; 10 helper invocations`。
+- 更新 `tests/test_appleui_live_mock.py`：`V401_REGRESSIONS_OK ...`、`APPLEUI_LIVE_MOCK_OK objects=385`、`APPLEUI_LIVE_MOCK_LOG_OK`。均为离线模拟，不等同于实机操作。
+- **只读实机核对通过**：对运行中的 PID `9212` 执行 `TJ20Helper.exe status` 得到 `nativeSignatures=True`（三处新入口签名＋人数两处上限回读）。未 inject、未调用 native 入口、未写内存。
+- **用户实机确认通过（2026-12-27 22:54–22:56）**：用户自行重启加载 v4.1.0 后确认“可以用了，上传吧”。安装目录 `TJ20Plus.log`：22:54:10 `save created slot=1 build=1.0.0-27472029 mod=4.1.0`；22:54:13 `save load begin slot=1 guard=before-load.tjsave mod=4.1.0`；helper `leaveflight ok pid=31688 phase=0 staging=False day=2 money=328 quota=1500 earned=328`，随后 `startday ok pid=31688 phase=1 staging=False day=2 money=328 quota=1500 earned=328`；22:54:20 `save loaded slot=1 guard=before-load.tjsave phase=airport mod=4.1.0`。实机保存后可回到存档当天机场且关键值保持；开发期仍遵守未重启/未注入/未向旧进程发送输入。
+- 用户随后明确指示“可以用了，上传吧”；v4.1.0 已获授权上传 GitHub Release。
+
+---
+
 ## 4.0.1 — 2026-12-27
 
 ### Fixed / 修复

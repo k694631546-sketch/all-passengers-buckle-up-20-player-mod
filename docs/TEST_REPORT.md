@@ -1,6 +1,6 @@
-# TJ20Plus v4.0.1 测试报告（含 v4.0.0 / v3.2.1 / v3.2.0 / v3.1.0 / v3.0.0 / v2.0.0 历史实测记录）
+# TJ20Plus v4.1.0 测试报告（含 2026-12-27 用户实机确认、离线自动化与 v4.0.1 / v4.0.0 / v3.2.1 / v3.2.0 / v3.1.0 / v3.0.0 / v2.0.0 历史记录）
 
-测试日期：2026-12-26 至 2026-12-27（Asia/Singapore，UTC+8）  
+测试日期：2026-12-26 至 2026-12-27（Asia/Singapore，UTC+8）；v4.1.0 文档/离线验证 2026-12-27 晚  
 环境：Windows x64；Steam 正版 **ALL PASSENGERS BUCKLE UP Demo**，AppID `5734740`，游戏构建 **v1.0.0-27472029**  
 游戏目录：`E:\steam\steamapps\common\ALL PASSENGERS BUCKLE UP Demo`
 
@@ -10,12 +10,48 @@
 |---|---|
 | 原版 `TrashJet-Win64-Shipping.exe`（未修改磁盘文件） | `02EFD8BA20A441A63B78250D552BBC270397A8C71C5A9C895247319E8D5F0406` |
 | 官方 `UE4SS_v4.0.0.zip` | `251AD0D1381A241750E036F5918CBF2B5D7EC58EBC608CB2DD09D459D0C81E45` |
-| `TJ20Helper.exe`（最终源码重建，随开源发布包） | `7AE9DFDEC5C03081C86CFCCA343266AF0B0F88D4A92D77A819CCE93F51B6F8A5` |
-| 最终 `TJ20Plus-v4.0.1.zip` | 见发布目录 `dist/` 同名 `.sha256` 文件及最终回复 |
+| `TJ20Helper.exe`（v4.1.0 最终源码重建，随开源发布包） | `bc24a3f2a8fba3ead41002f1195f8ce60ead8bd12a0a9d0ae52d3dace1c03028` |
+| `TJ20Helper.cs`（v4.1.0 源码） | `9e5af91cb56b3bb660b8986b66fbdbe4ed564a48276aa00aca28d0478de28847` |
+| 最终 `TJ20Plus-v4.1.0.zip` | 见发布目录 `dist/` 同名 `.sha256` 文件、包内 `SHA256SUMS.txt` 及最终回复（最终 ZIP 哈希见构建后的 `.sha256`；该文件不在自身内部） |
 | `SaveManager.lua`（v4.0.0） | `a97a8ff4bc2b9053da76e45941c8db13649403e00226266857a9b66528e3877c` |
-| `main.lua`（v4.0.1） | `7878aa91a49c2243bd36069603a973da15156b1d6e75d8ef0af7671c7fa9032c` |
-| `AppleUI.lua`（v4.0.1） | `e3b81546b00d72a3f2c05a78b43accface718e232a11097e3629ef819c912d0f` |
-| `tests/test_appleui_live_mock.py`（v4.0.1回归） | `110b0eeab95f441a7f22bd19d4fca8d21895bd2e7736c8a911c71dbf57a9e86e` |
+| `main.lua`（v4.1.0） | `7520633adc229af3a08e55e926b575b55da7e51ba7405bf1daaee988d22504fe` |
+| `AppleUI.lua`（v4.1.0） | `22bdb1b667faf90365762c2e1d2b382d2aedba76e31cab6e3a59a4b7746a96e4` |
+| `SaveManager.lua`（沿用 v4.0.0） | `a97a8ff4bc2b9053da76e45941c8db13649403e00226266857a9b66528e3877c` |
+| `tests/test_main_saves.py`（v4.1.0） | `e85a110c0d34dbf46985240bc31a26f6743eb0cc88577e7f96a85764a5f1aa53` |
+| `tests/test_savemanager.py` | `015597f696911663800d00d26a86e223236ff7a8bea38f87b8698273d9554ef7` |
+| `tests/test_appleui_live_mock.py`（保留 v4.0.1 回归并加 v4.1 桩） | `169f23a0e735e4d4ddb76511e02e3682b9816c7320685faa24e4b323a70d130f` |
+
+## 0-X. v4.1.0 随时存档 / 读档回到存档日机场（2026-12-27 晚；离线自动化 + 只读签名核对 + **用户实机确认**）
+
+> **后续实机结果：用户自行重启后于 22:56 回复“可以用了，上传吧”，并授权上传 GitHub。** 以下保留开发期“不打扰正在运行的游戏”的原始隔离说明；实际保存与读档的成功证据见 V41-6。
+>
+> 用户当时仍在正常游玩，并再次明确要求“不要打扰我正常游戏”。本轮**没有**停止、重启、附加、注入、发送输入或写内存到运行中的游戏进程 PID `9212`。只对安装目录副本运行了只读的 `status` 验签；其它测试全部在离线 Lua 桩中执行。v4.1.0 文件已写入本地磁盘（安装目录与源码仓库），运行中的进程仍执行其启动时加载的 v4.0.1 代码，**下次用户自己退出并重启后才会加载 v4.1.0**。
+
+### 设计上修复的根因
+
+- v4.0.1 的 `getSaveGame()` 要求 `TJGameState.bStaging == true`；该标志只在机组休息室为真，用户进入第 1 天机场后已为假（`Phase == Boarding/Takeoff/Cruise/Approach/...` 亦然），所以存档页所有按钮都是灰的。v4.1.0 只要求存在可读的活动 `TJGameState`；主菜单/加载中才无进度可存。空槽、满六槽禁用和二次确认仍保留。
+- 读取不再只回写数值：先备份 `before-load.tjsave`，经验签的内置原生小助手完成 `leaveflight → startday`，使游戏自身把状态切回休息室路径下的当天机场，再写入并回读 13 项白名单。仅保存关键数值，不保存机上场景、位置、乘客、货物、合同内容或多玩家会话。读取发生在机场＝存档的 Day 重新开始；不精确恢复存档时刻的航班状态。
+
+### 验证表
+
+| 编号 | 项目 | 结果 | 证据 / 说明 |
+|---|---|---|---|
+| V41-1 | Lua 5.4 语法解析（`main.lua`、`AppleUI.lua`、`lib/ModMenu/core/input.lua` 等；SaveManager / ModMenu 其它源） | **PASS（离线）** | 对工作源码与安装副本逐一解析，全部成功，退出码 0。 |
+| V41-2 | 真正 `main.lua` + `SaveManager.lua` 在 Lua 5.4 离线桩下：任意阶段存/读行为、顺序、回滚 | **PASS（离线模拟）** | `tests/test_main_saves.py`：`MAIN_SAVE_V41_HARNESS_OK 56 views; 10 helper invocations`。覆盖休息室与机场/飞行中均可新建；`New` 后 `Load` 需再点确认；`Overwrite`/`Delete` 二次确认；读档严格按 `leaveflight` 成功 → 清 `bStaging/StartAt/TurnAt` 并回读13项 → `startday` 成功 → 终检、必要时一次重写；`leaveflight` 或 `startday` 失败分别走取消/恢复回滚路径且不改数值；写失败回滚已改字段；六满槽、损坏槽、文件读写异常信息等。桩只模拟原生调用契约，不执行真实游戏二进制。 |
+| V41-3 | `SaveManager.lua` 单元测试 + AppleUI v4.0.1/v4.1 模型回归 | **PASS（离线模拟）** | `tests/test_savemanager.py`：`savemanager tests OK`（含损坏校验、原子写/备份、6槽上限等）。`tests/test_appleui_live_mock.py` 退出码 0：含 `V401_REGRESSIONS_OK`、`APPLEUI_LIVE_MOCK_OK objects=385`、`APPLEUI_LIVE_MOCK_LOG_OK`；确认 Save 页按钮在存在 GS、无 GS、禁用槽等状态的 token/材质、四组启用/禁用描边不同、确认按钮切换、重新进入 Saves 页等；同脚本载入真 `SaveManager.lua` 核对。模型/令牌级，不替代真实像素与真实鼠标。 |
+| V41-4 | `TJ20Helper.exe` 新 native 入口在本机真实运行游戏中的只读验签 | **PASS（只读）** | `helper status`（以新 helper 对 PID `9212`，由安装路径查进程）输出：`nativeSignatures=true`, `limitImm=20`, `gameSessionLimit=20`、`gameModeInit found` 等；仅读取。新增 `ValidateNativeSignatures` 核对 `ReturnToLobby` @ `0x4A52D70`、`AirportRefresh` @ `0x4A4D6D0`、`BeginBoarding` @ `0x4A548E0` 的函数字节、`GameMode+0x308 == GameState` 与游戏路径。RVA/签名只适用本机 Demo `v1.0.0-27472029`，其它版本返回退出码 2，不盲调。 |
+| V41-5 | v4.1.0 文档/校验/离线打包与包内指纹一致性 | **PASS（离线构建）** | 重新运行 `tools/package.ps1`；版本、`RELEASE_NOTES_v4.1.0.md`、截图、helper、tests 均入包；`SHA256SUMS.txt` 与最终 ZIP 同名 `.sha256` 见 `dist/`。最终具体文件大小、ZIP SHA-256 与条目核对在完成打包后记入最终回复与 `.sha256`。 |
+| V41-6 | **实机**在游戏中保存、读取后回到存档当天机场并恢复数值 | **PASS（用户实机确认，2026-12-27 22:54–22:56；日志留证）** | 用户回复“可以用了，上传吧”。安装目录 `TJ20Plus.log` 原文：22:54:10 `save created slot=1 build=1.0.0-27472029 mod=4.1.0`；22:54:13 `save load begin slot=1 guard=before-load.tjsave mod=4.1.0`；辅助输出 `native leaveflight ok pid=31688 phase=0 staging=False day=2 money=328 quota=1500 earned=328`；随后 `native startday ok pid=31688 phase=1 staging=False day=2 money=328 quota=1500 earned=328`；22:54:20 `save loaded slot=1 guard=before-load.tjsave phase=airport mod=4.1.0`。直接证明：第 2 天成功创建存档；读取后原生切换成功，回到存档当天的机场（phase=airport），金钱 328、配额 1500、已赚配额 328 等日志映射字段与存档一致。该结论来自用户实机操作与游戏安装日志；日志未列出的字段/阶段以离线测试覆盖，不扩大宣称。 |
+| V41-7 | 不打扰正在运行的游戏 | **遵守 / YES；用户后来自行重启** | 开发期未停止/重启旧进程、未发送输入、未写入旧 PID `9212`；只写盘安装副本。用户随后自行退出、重启加载 v4.1.0（新 PID `31688`），主动实测后确认“可以用了”。 |
+
+### 已知边界与后续
+
+1. 存档白名单仍是 13 项标量（`Money, Upgrades, RescueLines, Quota, QuotaEarned, FlightsLeft, Cycle, Day, HereBiome, HereSky, DaySky, SelectedContract, bFired`）；不包含 `Lots`、合同池内容、天气单元、乘务/乘客/货物/货舱状态、门/登机口/电话、玩家位置或机上状态。`Plane` 等仅间接由原生进入当天机场后重新生成/复位。
+2. 读档后由 `ReturnToLobby` + `AirportRefresh` + `BeginBoarding` 走原生机场日流程；是否完整清理当前飞行中的委托、残留过场或远端乘客需要实机确认。帮助提示只在单机或有把握不干扰他人的主机上使用；不做多人同步。
+3. 原生入口只匹配当前构建签名；游戏更新后 helper 会拒绝调用，届时需重新定位/验签。
+4. 本版本已获用户授权并上传 GitHub Release v4.1.0；native 读档已由用户在实机确认可用（V41-6）。实机支持仍是 13 项关键数值 + 回到存档当天机场，不是整机快照；如遇特定阶段或多人场景异常，请把 `TJ20Plus.log` 与 `Saves` 目录备份交给作者定位；`before-load.tjsave` 是最近一次读档前的快照。
+
+---
 
 ## 0-Y. v4.0.1 界面可用性修复（2026-12-27；仅在磁盘更新，未重启/注入正在运行的游戏）
 

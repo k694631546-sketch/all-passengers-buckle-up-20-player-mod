@@ -1,5 +1,5 @@
 --[[
-  多人模组 / Multiplayer Mod — TJ20Plus v4.0.1
+  多人模组 / Multiplayer Mod — TJ20Plus v4.1.0
   Author: HunNingTuu (https://github.com/k694631546-sketch)
   Source: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod
   All Passengers Buckle Up Demo (Steam build 1.0.0-27472029)
@@ -15,13 +15,17 @@
       the header to reposition it without losing access to the size slider.
     * Page-based glass UI: Play / Saves / Look, so controls stay uncluttered.
     * Integrated multi-slot progress saves (6 slots): create, load, overwrite and
-      delete from the Saves page. Loading keeps a .bak and a pre-load snapshot.
+      delete from the Saves page, whether at the airport or in flight. Loading
+      backs up the current run, returns to the airport and rebuilds that saved
+      day with the saved money, quota, upgrades and other run numbers.
       Saves store numeric run progress only; see README for exact scope.
 
-  The bundled helper only changes two immediate constants in this game build's
-  in-memory session-limit code after verifying both signatures. It never writes
-  the game executable or game files. The panel uses our vendored, locally
-  patched ModMenu under Scripts/lib (MIT); see docs/ModMenu-LOCAL-CHANGES.md.
+  The bundled helper changes two immediate constants in this game build's
+  in-memory session-limit code after verifying their signatures. For loading a
+  save it also verifies three further signatures and invokes the game's own
+  return-to-airport / begin-boarding routines. It never writes the game
+  executable or game files. The panel uses our vendored, locally patched
+  ModMenu under Scripts/lib (MIT); see docs/ModMenu-LOCAL-CHANGES.md.
 ]]
 
 local scriptSource = debug.getinfo(1, "S").source or ""
@@ -35,7 +39,7 @@ local ownLogPath = modRoot .. "TJ20Plus.log"
 -- Put the vendored ModMenu package first in the lookup path.
 package.path = scriptDir .. "?.lua;" .. scriptDir .. "lib\\?.lua;" .. scriptDir .. "lib\\?\\init.lua;" .. package.path
 
-local MOD_VERSION = "4.0.1"
+local MOD_VERSION = "4.1.0"
 local GAME_BUILD = "1.0.0-27472029"
 local SAVE_SLOT_COUNT = 6
 local MIN_LIMIT, MAX_LIMIT, DEFAULT_LIMIT = 6, 20, 20
@@ -295,16 +299,18 @@ local LOCALES = {
         tabAppearance = "外观",
         quickHeading = "快捷调整",
         savesHeading = "进度存档",
-        savesSub = "把当前进度存入存档槽。读取前会自动备份当前进度。",
+        savesSub = "随时把当前进度存入存档槽；读取会回到存档当天的机场，并先备份当前进度。",
         saveNoticeDefault = "选择存档后，可新建、读取、覆盖或删除。",
-        saveNoticeNotInLounge = "请先进入机组休息室（候机厅）；飞行中不能保存或读取。",
+        saveNoticeNoGame = "当前没有可用的游戏进度；进入休息室、机场或航班后即可存档或读档。",
+        saveNoticeAirportFail = "读取已取消：无法切换到机场状态，当前进度没有改变。请查看模组日志。",
+        saveNoticeStartFail = "存档数值已写入，但重新进入当天机场时失败。请查看模组日志后再试。",
         saveNoticeNoSave = "存档模块尚未加载，请检查安装日志。",
         saveNoticeSelected = "已选择存档 %d。",
         saveNoticeSaved = "已新建存档 %d。",
         saveNoticeOverwritten = "已覆盖存档 %d，旧版本已备份为 .bak。",
-        saveNoticeLoaded = "已读取存档 %d，当前进度已更新。",
+        saveNoticeLoaded = "已读取存档 %d：回到存档当天的机场，并以保存的进度重新开始当天。",
         saveNoticeDeleted = "已删除存档 %d，备份仍保留为 .bak。",
-        saveNoticeConfirmLoad = "再次点击“确认读取”将用存档 %d 替换当前进度。",
+        saveNoticeConfirmLoad = "再次点击“确认读取”将回到存档 %d 当天的机场，并用它替换当前关键进度。",
         saveNoticeConfirmOverwrite = "再次点击“确认覆盖”将覆盖存档 %d（旧版本会备份）。",
         saveNoticeConfirmDelete = "再次点击“确认删除”将删除存档 %d。",
         saveNoticeCancelled = "已取消。",
@@ -312,7 +318,7 @@ local LOCALES = {
         saveNoticeInvalid = "该存档损坏或版本不兼容，无法读取。",
         saveNoticeFull = "6 个存档槽已满，请先覆盖或删除一个旧存档。",
         saveNoticeNoSnapshot = "无法读取当前进度，请稍后再试。",
-        saveNoticeApplyFail = "读取失败：部分字段校验不一致，已恢复原状态。请查看日志。",
+        saveNoticeApplyFail = "读取失败：写入校验不一致，已回滚到原进度并尽量返回机场。请查看模组日志。",
         saveNoticeGuardFail = "无法备份当前进度，已取消读取。",
         saveNoticeWriteFail = "写入存档失败，请检查模组日志。",
         saveSlotLabel = "存档 %d",
@@ -331,7 +337,7 @@ local LOCALES = {
         saveSlotCorruptTitle = "%s · 已损坏",
         saveSlotCorruptLine = "无法读取；可覆盖为新存档或删除。",
         saveTimeFmt = "保存于 %s",
-        savesHint = "仅保存进度数值；不含合同列表、局内场景或角色位置。读取前请处于机组休息室。",
+        savesHint = "随时可保存或读取；仅保存金钱、天数、配额、升级等关键数值，不保存合同列表、机内场景或角色位置。读取会回到存档当天的机场并重新开始当天。",
     },
     en = {
         title = "Multiplayer Mod",
@@ -388,16 +394,18 @@ local LOCALES = {
         tabAppearance = "Look",
         quickHeading = "Quick controls",
         savesHeading = "Progress saves",
-        savesSub = "Store the current run in a slot. Loading first backs up the current run.",
+        savesSub = "Save your current run at any time. Loading backs it up first, then returns to the airport on the saved day.",
         saveNoticeDefault = "Select a slot to create, load, overwrite or delete a save.",
-        saveNoticeNotInLounge = "Enter the crew lounge first. Saving and loading are unavailable in flight.",
+        saveNoticeNoGame = "No active run was found. Save and load become available once you are in the lounge, airport or a flight.",
+        saveNoticeAirportFail = "Load cancelled: the game could not switch to the airport state, so your current run is unchanged. Check the mod log.",
+        saveNoticeStartFail = "The saved numbers were written, but rebuilding the airport for that day failed. Check the mod log and try again.",
         saveNoticeNoSave = "The save module did not load. Check the mod log.",
         saveNoticeSelected = "Slot %d selected.",
         saveNoticeSaved = "Created save in slot %d.",
         saveNoticeOverwritten = "Overwrote slot %d. The previous version was kept as .bak.",
-        saveNoticeLoaded = "Loaded save %d. Current progress updated.",
+        saveNoticeLoaded = "Loaded save %d: back at the airport on the saved day, starting it with the saved progress.",
         saveNoticeDeleted = "Deleted slot %d. Its .bak backup is kept.",
-        saveNoticeConfirmLoad = "Click “Confirm load” again to replace the current run with slot %d.",
+        saveNoticeConfirmLoad = "Click “Confirm load” again to return to the airport on the saved day and replace your current key progress with slot %d.",
         saveNoticeConfirmOverwrite = "Click “Confirm overwrite” again to overwrite slot %d (old version becomes .bak).",
         saveNoticeConfirmDelete = "Click “Confirm delete” again to delete slot %d.",
         saveNoticeCancelled = "Cancelled.",
@@ -405,7 +413,7 @@ local LOCALES = {
         saveNoticeInvalid = "This save is corrupt or incompatible.",
         saveNoticeFull = "All 6 slots are full. Overwrite or delete a save first.",
         saveNoticeNoSnapshot = "Could not read the current progress. Please try again.",
-        saveNoticeApplyFail = "Load failed: verification failed. Previous values were restored; see the log.",
+        saveNoticeApplyFail = "Load failed: verification failed. Your previous values were rolled back and the game tried to return to the airport. Check the mod log.",
         saveNoticeGuardFail = "Could not back up the current progress, so loading was cancelled.",
         saveNoticeWriteFail = "Could not write the save. Check the mod log.",
         saveSlotLabel = "Save %d",
@@ -424,7 +432,7 @@ local LOCALES = {
         saveSlotCorruptTitle = "%s · Damaged",
         saveSlotCorruptLine = "Cannot load. Overwrite it or delete it.",
         saveTimeFmt = "Saved %s",
-        savesHint = "Numeric progress only: contract list, world and character position are not included. Be in the crew lounge before loading.",
+        savesHint = "Save or load at any time. Only key numbers are stored (money, day, quota, upgrades and the other listed run values) — not the contract list, in-flight scene or character position. Loading returns to the airport on the saved day and restarts that day.",
     },
 }
 
@@ -501,6 +509,31 @@ local function runHelperApply(limit)
     log("helper result: a=" .. tostring(a) .. " b=" .. tostring(b) .. " c=" .. tostring(c) .. " ok=" .. tostring(ok))
     setAppliedHelperResult(ok)
     return ok
+end
+
+-- Native save-load bridge. The helper verifies three additional game-code
+-- signatures before calling the airport routines from its own short thread.
+-- It returns only an exit code; details are written to TJ20Helper.log.
+local function runHelperNative(action, gm, gs)
+    local okGm, gmAddr = pcall(function() return gm:GetAddress() end)
+    local okGs, gsAddr = pcall(function() return gs:GetAddress() end)
+    if not (okGm and okGs and type(gmAddr) == "number" and type(gsAddr) == "number") then
+        log("helper native " .. tostring(action) .. " address unavailable")
+        return false, "address"
+    end
+    local cmd = helperCommand(string.format("%s 0x%X 0x%X", action, gmAddr, gsAddr))
+    log("helper native: " .. cmd)
+    local a, b, c = os.execute(cmd)
+    local code = c
+    if code == nil then
+        if type(a) == "number" then code = a elseif a == true then code = 0 end
+    end
+    local ok = (a == true) or (a == 0)
+    if not ok and type(code) == "number" then ok = (code == 0) end
+    state.last_helper_msg = lastHelperLogLine()
+    log("helper native " .. tostring(action) .. " result: a=" .. tostring(a) .. " b=" .. tostring(b) ..
+        " c=" .. tostring(c) .. " ok=" .. tostring(ok) .. " tail=" .. tostring(state.last_helper_msg))
+    return ok, code
 end
 
 local function syncExistingSessions(limit)
@@ -635,8 +668,10 @@ end
 -- ---------------------------------------------------------------------------
 -- Progress saves: capture/apply the scalar run progress of TJGameState.
 -- The whitelist deliberately excludes arrays, world actors and player position.
--- Saves are only created/applied while the game reports bStaging == true (crew
--- lounge). Every mutation is read back and rolled back if verification fails.
+-- Saving works in every gameplay phase. Loading writes the saved numbers at the
+-- airport (after the game's own return-to-lobby routine), then rebuilds that
+-- day's airport boarding state. Every mutation is verified and rolled back if
+-- verification fails.
 -- ---------------------------------------------------------------------------
 local SAVE_FIELDS = {
     { key = "money", prop = "Money" },
@@ -676,9 +711,9 @@ end
 local function getSaveGame()
     if not SaveManager then return nil, "no_save" end
     local ok, gs = pcall(FindFirstOf, "TJGameState")
-    if not ok or not gs then return nil, "not_lounge" end
-    local okStage, staging = pcall(function() return gs:GetPropertyValue("bStaging") end)
-    if not (okStage and staging == true) then return nil, "not_lounge" end
+    if not ok or not gs then return nil, "not_in_game" end
+    local okAddr, addr = pcall(function() return gs:GetAddress() end)
+    if not okAddr or type(addr) ~= "number" or addr == 0 then return nil, "not_in_game" end
     return gs, "ok"
 end
 
@@ -744,6 +779,44 @@ local function applyRunSnapshot(gs, snapshot)
     return true
 end
 
+local function verifyRunSnapshot(gs, snapshot)
+    local bad = {}
+    for _, field in ipairs(SAVE_FIELDS) do
+        local ok, value = pcall(function() return gs:GetPropertyValue(field.prop) end)
+        local current = ok and normalizeSaveValue(value, field) or nil
+        local target = normalizeSaveValue(snapshot[field.key], field)
+        if current == nil or target == nil or current ~= target then bad[#bad + 1] = field.prop end
+    end
+    return #bad == 0, table.concat(bad, ",")
+end
+
+-- ReturnToLobby leaves the old staging timer value in place. The game normally
+-- clears it when moving to the next day; after loading we must clear it before
+-- calling the BeginBoarding entry so the saved day starts in the airport.
+local function clearAirportPhaseState(gs)
+    local ok = true
+    local wanted = { { "bStaging", false }, { "StartAt", 0 }, { "TurnAt", 0 } }
+    for _, item in ipairs(wanted) do
+        local setOk, setErr = pcall(function() gs:SetPropertyValue(item[1], item[2]) end)
+        if not setOk then
+            ok = false
+            log("airport reset: could not clear " .. item[1] .. ": " .. tostring(setErr))
+        end
+    end
+    for _, item in ipairs(wanted) do
+        local getOk, value = pcall(function() return gs:GetPropertyValue(item[1]) end)
+        local expected = item[2]
+        local matches = getOk and ((type(expected) == "boolean" and value == expected)
+            or (type(expected) == "number" and type(value) == "number" and value == 0))
+        if not matches then
+            ok = false
+            log("airport reset: readback mismatch " .. item[1] .. "=" .. tostring(value))
+        end
+    end
+    if ok then log("airport reset: bStaging=false, StartAt=0, TurnAt=0") end
+    return ok
+end
+
 local function findSaveInfo(id)
     if not SaveManager then return nil end
     local ok, list = pcall(SaveManager.List)
@@ -772,7 +845,7 @@ end
 
 local function saveUnavailableNotice(S, reason)
     if reason == "no_save" then return S.saveNoticeNoSave, "warning" end
-    return S.saveNoticeNotInLounge, "warning"
+    return S.saveNoticeNoGame, "info"
 end
 
 local function buildSaveView(S)
@@ -807,7 +880,7 @@ local function buildSaveView(S)
     local notice, tone
     if state.save.noticeKey == "saveNoticeDefault" then
         if reason == "no_save" then notice, tone = S.saveNoticeNoSave, "warning"
-        elseif reason == "not_lounge" then notice, tone = S.saveNoticeNotInLounge, "info"
+        elseif reason ~= "ok" then notice, tone = S.saveNoticeNoGame, "info"
         elseif freeSlot == nil then notice, tone = S.saveNoticeFull, "warning"
         else notice, tone = S.saveNoticeDefault, "info" end
     else
@@ -1093,7 +1166,7 @@ local function onSaveAction(action)
     if not gs then
         state.save.confirm = nil
         local notice, tone = saveUnavailableNotice(S, reason)
-        local key = (reason == "no_save") and "saveNoticeNoSave" or "saveNoticeNotInLounge"
+        local key = (reason == "no_save") and "saveNoticeNoSave" or "saveNoticeNoGame"
         setSaveNotice(key, tone, nil)
         updateUiTexts()
         return
@@ -1168,13 +1241,23 @@ local function onSaveAction(action)
         return
     end
 
-    -- action == "load": snapshot the current run, write before-load.tjsave and
-    -- only then mutate whitelisted fields. Failure paths leave a clear notice.
+    -- action == "load": read and validate the target, back up the current run,
+    -- ask the game to return to the airport, write the saved numbers, then ask
+    -- the game to begin that saved day in the airport. Any write failure is
+    -- rolled back by applyRunSnapshot and best-effort recovered to the airport.
     local snapshot, infoOrErr = SaveManager.Get(selected)
     if not snapshot then
         state.save.confirm = nil
         setSaveNotice("saveNoticeInvalid", "danger", nil)
         log("save read failed slot=" .. tostring(selected) .. " err=" .. tostring(infoOrErr))
+        updateUiTexts()
+        return
+    end
+    local okGm, gmObj = pcall(FindFirstOf, "TJGameMode")
+    if not (okGm and gmObj) then
+        state.save.confirm = nil
+        setSaveNotice("saveNoticeNoGame", "warning", nil)
+        log("save load aborted: TJGameMode is not available")
         updateUiTexts()
         return
     end
@@ -1194,15 +1277,66 @@ local function onSaveAction(action)
         updateUiTexts()
         return
     end
-    local okApply, applyErr = applyRunSnapshot(gs, snapshot)
     state.save.confirm = nil
-    if okApply then
-        setSaveNotice("saveNoticeLoaded", "success", selected)
-        log("save loaded slot=" .. tostring(selected) .. " guard=before-load.tjsave")
-    else
-        setSaveNotice("saveNoticeApplyFail", "danger", nil)
-        log("save load apply failed slot=" .. tostring(selected) .. " err=" .. tostring(applyErr))
+    log("save load begin slot=" .. tostring(selected) .. " guard=before-load.tjsave mod=" .. MOD_VERSION)
+    local okLeave, leaveCode = runHelperNative("leaveflight", gmObj, gs)
+    if not okLeave then
+        setSaveNotice("saveNoticeAirportFail", "danger", nil)
+        log("save load cancelled: leaveflight helper failed code=" .. tostring(leaveCode) .. " current run unchanged")
+        updateUiTexts()
+        return
     end
+
+    -- Find the actors again after the native transition instead of relying on
+    -- pre-transition wrappers. The native helper also checks GM+0x308 == GS.
+    local okGs2, gs2 = pcall(FindFirstOf, "TJGameState")
+    local okGm2, gm2 = pcall(FindFirstOf, "TJGameMode")
+    if not (okGs2 and gs2 and okGm2 and gm2) then
+        setSaveNotice("saveNoticeStartFail", "danger", nil)
+        log("save load failed: game objects unavailable after leaveflight")
+        updateUiTexts()
+        return
+    end
+    if not clearAirportPhaseState(gs2) then
+        setSaveNotice("saveNoticeStartFail", "danger", nil)
+        log("save load failed: could not reset staging timers after leaveflight")
+        updateUiTexts()
+        return
+    end
+    local okApply, applyErr = applyRunSnapshot(gs2, snapshot)
+    if not okApply then
+        -- applyRunSnapshot already rolled back its writes to the pre-load values.
+        -- Rebuild the airport with those previous values if possible.
+        clearAirportPhaseState(gs2)
+        local okRecover, recoverCode = runHelperNative("startday", gm2, gs2)
+        setSaveNotice("saveNoticeApplyFail", "danger", nil)
+        log("save load apply failed slot=" .. tostring(selected) .. " err=" .. tostring(applyErr) ..
+            " recoveryStart=" .. tostring(okRecover) .. " recoveryCode=" .. tostring(recoverCode))
+        updateUiTexts()
+        return
+    end
+    clearAirportPhaseState(gs2) -- keep staging clear before BeginBoarding
+    local okStart, startCode = runHelperNative("startday", gm2, gs2)
+    if not okStart then
+        setSaveNotice("saveNoticeStartFail", "danger", nil)
+        log("save load startday failed slot=" .. tostring(selected) .. " code=" .. tostring(startCode))
+        updateUiTexts()
+        return
+    end
+    local okVerify, badFields = verifyRunSnapshot(gs2, snapshot)
+    if not okVerify then
+        log("save load post-start mismatch slot=" .. tostring(selected) .. " fields=" .. tostring(badFields) .. "; reapplying snapshot once")
+        local okReapply, reErr = applyRunSnapshot(gs2, snapshot)
+        local okVerify2, badFields2 = verifyRunSnapshot(gs2, snapshot)
+        if not okReapply or not okVerify2 then
+            setSaveNotice("saveNoticeStartFail", "danger", nil)
+            log("save load post-start reapply failed err=" .. tostring(reErr) .. " fields=" .. tostring(badFields2))
+            updateUiTexts()
+            return
+        end
+    end
+    setSaveNotice("saveNoticeLoaded", "success", selected)
+    log("save loaded slot=" .. tostring(selected) .. " guard=before-load.tjsave phase=airport mod=" .. MOD_VERSION)
     updateUiTexts()
 end
 
