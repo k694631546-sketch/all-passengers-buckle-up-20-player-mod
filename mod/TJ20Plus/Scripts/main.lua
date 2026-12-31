@@ -2,7 +2,7 @@
   多人模组 / Multiplayer Mod — TJ20Plus v4.1.0
   Author: HunNingTuu (https://github.com/k694631546-sketch)
   Source: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod
-  All Passengers Buckle Up Demo (Steam build 1.0.0-27472029)
+  All Passengers Buckle Up Demo (Steam build 1.0.0-27809580)
 
   Feature summary
     * Raise the room limit to 20 (or anything from 6 to 20).
@@ -40,7 +40,7 @@ local ownLogPath = modRoot .. "TJ20Plus.log"
 package.path = scriptDir .. "?.lua;" .. scriptDir .. "lib\\?.lua;" .. scriptDir .. "lib\\?\\init.lua;" .. package.path
 
 local MOD_VERSION = "4.1.0"
-local GAME_BUILD = "1.0.0-27472029"
+local GAME_BUILD = "1.0.0-27809580"
 local SAVE_SLOT_COUNT = 6
 local MIN_LIMIT, MAX_LIMIT, DEFAULT_LIMIT = 6, 20, 20
 local DEFAULT_HOTKEY = "F3"

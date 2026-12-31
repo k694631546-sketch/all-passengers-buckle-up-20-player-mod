@@ -4,7 +4,7 @@
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
 ![Platform: Windows 10/11 x64](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-blue.svg)
-![Game build: 1.0.0-27472029](https://img.shields.io/badge/game%20build-1.0.0--27472029-orange.svg)
+![Game build: 1.0.0-27809580](https://img.shields.io/badge/game%20build-1.0.0--27809580-orange.svg)
 ![Latest release](https://img.shields.io/github/v/release/k694631546-sketch/all-passengers-buckle-up-20-player-mod)
 
 **《ALL PASSENGERS BUCKLE UP》Steam Demo 的开源多人模组。**  
@@ -50,7 +50,7 @@
 | 项目 | 内容 |
 |---|---|
 | 游戏 | 《ALL PASSENGERS BUCKLE UP》**Steam Demo** |
-| 实测构建 | **v1.0.0-27472029**（主菜单右上角可见） |
+| 实测构建 | **v1.0.0-27809580**（Steam buildid `27809580`） |
 | Steam AppID | `5734740` |
 | 平台 | Windows 10 / 11 x64 |
 | 模组加载器 | RE-UE4SS **v4.0.0**（发布 ZIP 已内置） |

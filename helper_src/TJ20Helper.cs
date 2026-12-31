@@ -1,7 +1,7 @@
 // TJ20Plus — ALL PASSENGERS BUCKLE UP 20-player mod helper.
 // Author: HunNingTuu (https://github.com/k694631546-sketch)
 // Source: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod
-// For the All Passengers Buckle Up Demo build 1.0.0-27472029.
+// For the All Passengers Buckle Up Demo build 1.0.0-27809580.
 //
 // Session limits: verifies two byte signatures, then adjusts two immediate
 // constants in the running game process (never on disk).
@@ -27,20 +27,20 @@ static class TJ20Helper
     const uint ACCESS = PROCESS_VM_OPERATION | PROCESS_VM_READ | PROCESS_VM_WRITE | PROCESS_CREATE_THREAD | PROCESS_QUERY_INFORMATION;
 
     // RVA of the FOnlineSessionSettings construction mov in the host-creation routine.
-    const long SESSION_SETTINGS_RVA = 0x4A3856F;
+    const long SESSION_SETTINGS_RVA = 0x4A2349F;
     // RVA of the GameSession->MaxPlayers immediate in ATJGameMode::InitGameState.
-    const long GAME_SESSION_RVA = 0x4A47712;
+    const long GAME_SESSION_RVA = 0x4A34FF2;
     const int MIN_LIMIT = 6;
     const int MAX_LIMIT = 20;
 
     // Native game routines used only by the save system's load-to-airport path.
-    const long RETURN_TO_LOBBY_RVA = 0x4A52D70; // void(GameMode*, bool nextDay)
-    const long REFRESH_AT_AIRPORT_RVA = 0x4A4D6D0; // void(GameMode*)
-    const long BEGIN_BOARDING_RVA = 0x4A548E0; // void(GameMode*): rebuild the airport from Phase==Lobby
+    const long RETURN_TO_LOBBY_RVA = 0x4A409A0; // void(GameMode*, bool nextDay)
+    const long REFRESH_AT_AIRPORT_RVA = 0x4A3B1A0; // void(GameMode*)
+    const long BEGIN_BOARDING_RVA = 0x4A42530; // void(GameMode*): rebuild the airport from Phase==Lobby
 
-    static readonly byte[] RETURN_TO_LOBBY_SIG = Hex("48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 50 44 0F B6 E2 48 8B F9 E8 B5 2D B9 FD 33 F6 48 39 B7");
-    static readonly byte[] REFRESH_AT_AIRPORT_SIG = Hex("48 8B C4 48 89 70 18 48 89 78 20 55 48 8D 68 E8 48 81 EC 10 01 00 00 0F 29 70 E8 48 8B 05 8E 89 F6 04 48 33 C4 48 89 45 F0 48 8B F1 33 FF E8 4D");
-    static readonly byte[] BEGIN_BOARDING_SIG = Hex("40 55 53 56 48 8D 6C 24 B9 48 81 EC 00 01 00 00 48 8B 05 89 17 F6 04 48 33 C4 48 89 45 07 48 83 B9 08 03 00 00 00 48 8B F1 0F 84 DF 05 00 00 33");
+    static readonly byte[] RETURN_TO_LOBBY_SIG = Hex("48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 55 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 50 44 0F B6 E2 48 8B F9 E8 65 6A BA FD 33 F6 48 39 B7");
+    static readonly byte[] REFRESH_AT_AIRPORT_SIG = Hex("48 8B C4 48 89 70 18 48 89 78 20 55 48 8D 68 E8 48 81 EC 10 01 00 00 0F 29 70 E8 48 8B 05 BE 5E F9 04 48 33 C4 48 89 45 F0 48 8B F1 33 FF E8 5D");
+    static readonly byte[] BEGIN_BOARDING_SIG = Hex("40 55 53 56 48 8D 6C 24 B9 48 81 EC 00 01 00 00 48 8B 05 39 EB F8 04 48 33 C4 48 89 45 07 48 83 B9 08 03 00 00 00 48 8B F1 0F 84 E0 05 00 00 33");
 
     const uint THREAD_MAGIC_LEAVE = 0x544A3231; // "TJ21"
     const uint THREAD_MAGIC_START = 0x544A3232; // "TJ22"
