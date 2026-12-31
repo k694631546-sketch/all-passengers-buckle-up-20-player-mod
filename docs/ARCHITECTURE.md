@@ -1,5 +1,14 @@
 # TJ20Plus 技术架构与逆向记录
 
+> **2026-12-31 构建适配说明（Steam build `27809580` / `1.0.0-27809580`）：** Demo 2026-12-31 更新后 `TrashJet-Win64-Shipping.exe`（SHA-256 `36F6CCD0096D16670A583C209E329642FBBAC1774858D26D51EEB43B1FAD5C0E`）各函数 RVA 整体前移，两处人数上限与三处读档原生入口已重新定位并同步至 `helper_src/TJ20Helper.cs`：
+> - `SESSION_SETTINGS_RVA`：`0x4A2349F`（原 `0x4A3856F`，`48 C7 45 98 06 00 00 00`，写 `+4`）
+> - `GAME_SESSION_RVA`：`0x4A34FF2`（原 `0x4A47712`，`C7 80 AC 02 00 00 06 00 00 00`，写 `+6`）
+> - `RETURN_TO_LOBBY_RVA`：`0x4A409A0`（原 `0x4A52D70`）
+> - `REFRESH_AT_AIRPORT_RVA`：`0x4A3B1A0`（原 `0x4A4D6D0`）
+> - `BEGIN_BOARDING_RVA`：`0x4A42530`（原 `0x4A548E0`）
+>
+> 已在实机运行进程（PID `54660`）通过 `TJ20Helper.exe apply 10/20` 与 `TJ20Helper.exe status` 复核：`sessionLimit=10`、`gameSessionMaxPlayers=10`、`nativeSignatures=True`。
+
 > **v4.1.0 说明：** 存档不再以 `bStaging == true` 为门槛：`main.lua` 的 `getSaveGame` 只要读到 `TJGameState` 就允许存档编码；`captureRunSnapshot` 仍只读 13 项白名单标量，不写入阶段和计时器。读档顺序为：备份 `before-load.tjsave` → 验签辅助 `leaveflight` 调 `ReturnToLobby(GM,0)`(RVA `0x4A52D70`) 与 `AirportRefresh(GM)`(RVA `0x4A4D6D0`) → Lua 清 `bStaging / StartAt / TurnAt` → 写回并回读 13 项 → 验签辅助 `startday` 调 `BeginBoarding(GM)`(RVA `0x4A548E0`) 进入当天机场 → 最终校验及必要时单次重写。`StartDay` 不在读档链里，`BeginBoarding` 本身把 `Phase` 设为 Boarding(1)；`ReturnToLobby(GM,0)` 的 `dl=0` 表示不强制结束该天。三个入口的机器码签名、`GameMode+0x308 == GameState`、进程路径均由 `TJHelper.cs` 在执行前校验。该流程在本机 Demo 构建 `1.0.0-27472029` 上通过离线模拟、只读签名核对，并已于 2026-12-27 22:54 在用户实机（PID 31688）成功执行：日志显示 `leaveflight ok`、`startday ok`，最终 `phase=airport`、`day=2`、`money=328`、`quota=1500`、`earned=328`；用户随后确认“可以用了”。细节与证据见 `TEST_REPORT.md` §0-X。
 
 本文件记录为什么这样实现、改动的是哪两处内存指令、如何在中途加入场景下生效，以及游戏更新后如何重新适配。仅用于学习研究与个人联机。
@@ -75,12 +84,12 @@ C7 80 AC 02 00 00 06 00 00 00   mov dword ptr [rax+0x2AC], 6   ; rax = GameSessi
 - 新建房间：InitGameState 的原生补丁从源头给出新上限；
 - 已有对局：反射同步当前 GameSession，无需重开即可影响新连接（但 Steam 公开空位/大厅容量只在重新创建房间时刷新）。
 
-### 两处补丁对照表
+### 两处补丁对照表（Steam build `1.0.0-27809580`）
 
 | 层 | 含义 | 指令起始 RVA | 原字节 | 写入位置 RVA | 写入长度 | Helper 常量 |
 |---|---|---|---|---|---|---|
-| Steam 大厅 | `FOnlineSessionSettings.NumPublicConnections` | `0x4A3856F` | `48 C7 45 98 06 00 00 00` | `0x4A38573` | 4 | `SESSION_SETTINGS_RVA=0x4A3856F`，写 +4 |
-| GameSession | `MaxPlayers`（`[GameSession+0x2AC]`） | `0x4A47712` | `C7 80 AC 02 00 00 06 00 00 00` | `0x4A47718` | 4 | `GAME_SESSION_RVA=0x4A47712`，写 +6 |
+| Steam 大厅 | `FOnlineSessionSettings.NumPublicConnections` | `0x4A2349F` | `48 C7 45 98 06 00 00 00` | `0x4A234A3` | 4 | `SESSION_SETTINGS_RVA=0x4A2349F`，写 +4 |
+| GameSession | `MaxPlayers`（`[GameSession+0x2AC]`） | `0x4A34FF2` | `C7 80 AC 02 00 00 06 00 00 00` | `0x4A34FF8` | 4 | `GAME_SESSION_RVA=0x4A34FF2`，写 +6 |
 
 注意 RVA 是 **image RVA**（相对模块基址，非文件偏移）。基址每次启动可能不同；helper 用 `Process.MainModule.BaseAddress + RVA` 计算实际地址。
 

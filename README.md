@@ -4,7 +4,7 @@
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
 ![Platform: Windows 10/11 x64](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-blue.svg)
-![Game build: 1.0.0-27472029](https://img.shields.io/badge/game%20build-1.0.0--27472029-orange.svg)
+![Game build: 1.0.0-27809580](https://img.shields.io/badge/game%20build-1.0.0--27809580-orange.svg)
 ![Latest release](https://img.shields.io/github/v/release/k694631546-sketch/all-passengers-buckle-up-20-player-mod)
 
 **A free, open-source multiplayer mod for the Steam demo of _ALL PASSENGERS BUCKLE UP_.**  
@@ -50,7 +50,7 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 | | |
 |---|---|
 | Game | _ALL PASSENGERS BUCKLE UP_ — **Steam Demo** |
-| Tested build | **v1.0.0-27472029** (version string visible in the game) |
+| Tested build | **v1.0.0-27809580** (Steam buildid `27809580`) |
 | Steam AppID | `5734740` |
 | Platform | Windows 10 / 11 x64 |
 | Mod loader | RE-UE4SS **v4.0.0** (bundled in the release ZIP) |
@@ -284,7 +284,7 @@ Installation only adds the `TJ20Plus : 1` line and copies its own folder; it doe
 Not at present. There is no Thunderstore community for this demo and TJ20Plus is not a BepInEx package. Use the GitHub release ZIP and `Install.bat`.
 
 **Is there a non-Steam / full-game version?**  
-This release targets the Steam demo build `1.0.0-27472029`. Other builds are not promised to work and are rejected by the signature guard.
+This release targets the Steam demo build `1.0.0-27809580`. Other builds are not promised to work and are rejected by the signature guard.
 
 ## Repository layout
 

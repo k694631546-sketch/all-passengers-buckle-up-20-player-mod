@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — 2026-12-31
+
+### Fixed / 修复
+- **适配 2026-12-31 Steam Demo 更新（Steam build `27809580` / `1.0.0-27809580`）**：
+  - 更新 `helper_src/TJ20Helper.cs` 中的两处联机人数上限 RVA（`SESSION_SETTINGS_RVA=0x4A2349F`、`GAME_SESSION_RVA=0x4A34FF2`）与三处读档原生入口 RVA 及机器码签名（`RETURN_TO_LOBBY_RVA=0x4A409A0`、`REFRESH_AT_AIRPORT_RVA=0x4A3B1A0`、`BEGIN_BOARDING_RVA=0x4A42530`），保留全部签名校验与回读校验。
+  - 使用 `tools/build.ps1` 重新编译 `mod/TJ20Plus/Scripts/bin/TJ20Helper.exe`。
+  - 同步更新 `Install.ps1` 中的受测可执行文件 SHA-256（`36F6CCD0096D16670A583C209E329642FBBAC1774858D26D51EEB43B1FAD5C0E`）、`mod/TJ20Plus/Scripts/main.lua` 中的 `GAME_BUILD`，以及 `docs/ARCHITECTURE.md`、`README.md`、`README.zh-CN.md`。
+
+### Verified / 验证
+- **实机验证通过（Steam build `27809580`）**：运行游戏后通过 F3 面板调整人数上限为 `20` 与 `10`，`TJ20Plus.log` 与 `TJ20Helper.log` 均记录 `exit c=0 ok=true`；执行 `TJ20Helper.exe status` 返回 `OK pid=54660 base=0x7FF7B0F20000 sessionLimit=10 gameSessionMaxPlayers=10 nativeSignatures=True`。
+- `tools/build.ps1`、`tools/package.ps1` 及一次性虚拟游戏目录的 `Install.ps1` / `Uninstall.ps1` 冒烟测试通过。
+
+---
+
 ## 4.1.0 — 2026-12-27
 
 ### Fixed / 修复
