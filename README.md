@@ -28,6 +28,24 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 
 > **No Thunderstore / r2modman package is provided.** This demo has no Thunderstore community page, and TJ20Plus is a UE4SS mod rather than a BepInEx mod, so the standard Thunderstore manifest would not deploy it correctly. The ZIP installer is the supported installation method.
 
+## Nexus Mods version (upload-ready package)
+
+If you downloaded TJ20Plus from [Nexus Mods](https://www.nexusmods.com/games/allpassengersbuckleup/mods), the install is even simpler — **no installer, no mod manager**:
+
+1. Fully exit the game.
+2. Extract the ZIP to any folder (not into the game folder).
+3. Copy/merge the `TrashJet` folder into your game root `...\steamapps\common\ALL PASSENGERS BUCKLE UP Demo\`.
+4. Launch through Steam and press **F3**.
+
+Download **one** of these files from the [`v4.2.0-nexusmods` release](https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod/releases/tag/v4.2.0-nexusmods):
+
+| File | For |
+|---|---|
+| `TJ20Plus-v4.2.0-NexusFull-UE4SS.zip` | Everyone who has not installed UE4SS — includes RE-UE4SS v4.0.0 (main file) |
+| `TJ20Plus-v4.2.0-NexusClean.zip` | Users who already have RE-UE4SS v4.0.0 (mod only) |
+
+Both ZIPs contain the same mod plus a bilingual `README_INSTALL.txt`, `LICENSE.txt` and `CREDITS.txt`. The archive root mirrors the game root, UE4SS is **extracted** (Nexus rejects nested archives), and no `.bat`/`.ps1` installer is included. Users with other UE4SS mods should back up `mods.txt` before merging — the README explains it. See [nexus/README.md](nexus/README.md) and [docs/NEXUSMODS.md](docs/NEXUSMODS.md) for the open-source packaging kit, compliance checklist and page copy.
+
 ## Features
 
 - **Room capacity from 6 to 20, adjustable in-game** — total players including the host. Default is **20**. Type a number and click **Apply**; **Reset to 20** restores the maximum.
@@ -322,10 +340,18 @@ This release targets the Steam demo builds `1.0.0-69052845` (UE 5.8, current) an
 │  ├─ ARCHITECTURE.md               reverse-engineering notes, RVAs, why two patches
 │  ├─ ModMenu-LOCAL-CHANGES.md      every local modification to vendored ModMenu
 │  ├─ SHARING.md                    release copy and checklist
+│  ├─ NEXUSMODS.md                 Nexus Mods compliance checklist and appeal template
+│  ├─ NEXUSMODS_PAGE.bbcode        ready-to-paste Nexus page description
+│  ├─ SOURCE_AND_BUILD.md          build steps for compiled artefacts (staff review)
 │  └─ screenshots/                  real Chinese and English panel screenshots
+├─ nexus/                           open-source Nexus release kit
+│  ├─ README.md                     how to rebuild and publish the Nexus build
+│  ├─ README_INSTALL.txt            bilingual install/use/uninstall text shipped in both ZIPs
+│  └─ CREDITS.txt                   licences, permissions and AI disclosure
 └─ tools/
    ├─ build.ps1                     rebuild TJ20Helper.exe from source
-   └─ package.ps1                   create dist/TJ20Plus-v4.2.0.zip and its SHA-256
+   ├─ package.ps1                   create dist/TJ20Plus-v4.2.0.zip and its SHA-256
+   └─ package-nexus.ps1             create dist/nexus/ Nexus upload ZIPs + checksums
 ```
 
 ## Build and package from source
@@ -335,10 +361,12 @@ Requirements: Windows, Windows PowerShell 5.1 or PowerShell 7+, and .NET Framewo
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package-nexus.ps1
 ```
 
 - `tools\build.ps1` rebuilds `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe` from `helper_src\TJ20Helper.cs`.
 - `tools\package.ps1` produces `dist\TJ20Plus-v4.2.0.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
+- `tools\package-nexus.ps1` produces the three `dist\nexus\` archives (Nexus Full / Clean / Source) plus `.sha256` sidecars. Its output is byte-reproducible (fixed ZIP timestamps), and it is validated by the `Validate Nexus Mods package` GitHub Actions workflow.
 - Lua files are plain text interpreted by UE4SS; they need no compilation.
 
 ## Contributing, security and license

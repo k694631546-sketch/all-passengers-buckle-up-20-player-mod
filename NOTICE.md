@@ -47,6 +47,12 @@ The copy under `mod/TJ20Plus/Scripts/lib/ModMenu/` is a modified MIT-licensed co
 
 `mod/TJ20Plus/Scripts/lib/ModMenu/` 是 MIT 许可的 ModMenu v1.4.0 的本地修改副本。自 v3.x 起，它仅作为引擎输入／光标后端与辅助函数保留；可见的 Apple 玻璃皮肤来自独立的原创文件 `lib/AppleUI.lua`，不是 ModMenu 主题。TJ20Plus 在 v2 时期为 ModMenu 增加的本地主题、双语标题栏与面板内改键代码仍保留在本地副本中，详见 [docs/ModMenu-LOCAL-CHANGES.md](docs/ModMenu-LOCAL-CHANGES.md)。ModMenu 的原始版权声明与 MIT 许可原样保留，这些本地修改不代表 ModMenu 上游官方版本。
 
+### Nexus Mods release package / N 网发布包
+
+The Nexus Mods-formatted archives built by `tools/package-nexus.ps1` are layout conversions of the same original files, not relicensing or re-authorship of any component. In `TJ20Plus-v4.2.0-NexusFull-UE4SS.zip` the official RE-UE4SS v4.0.0 archive is **extracted** (Nexus Mods rejects nested archives) and its `ue4ss/LICENSE` is kept verbatim next to `UE4SS.dll`; `dwmapi.dll` is likewise unmodified. `CREDITS.txt` at the archive root repeats the MIT notices, permissions and AI disclosure, and `README_INSTALL.txt` is the bilingual install/usage text. No game assets, executables from the game, account identifiers or network-capable tools are added. The source-only `TJ20Plus-v4.2.0-Nexus-Source.zip` contains no binaries.
+
+`tools/package-nexus.ps1` 生成的 N 网格式 ZIP 只是同一批原始文件的**排版转换**，不改变任何组件的许可或署名：`...-NexusFull-UE4SS.zip` 里把官方 RE-UE4SS v4.0.0 压缩包解包（N 网禁止嵌套压缩包），`ue4ss/LICENSE` 与未修改的 `dwmapi.dll` 一并保留；根目录 `CREDITS.txt` 重申 MIT 声明、授权与 AI 辅助声明，`README_INSTALL.txt` 为中英双语安装使用说明。未加入游戏素材、游戏可执行文件、账号标识或联网工具；`...-Nexus-Source.zip` 不含任何二进制。
+
 ## Trademarks and game assets / 商标与游戏资产
 
 This is an unofficial fan-made mod. It is not affiliated with, endorsed by, or sponsored by the developer or publisher of **ALL PASSENGERS BUCKLE UP**, Valve/Steam, Nexus Mods, Thunderstore or r2modman. “ALL PASSENGERS BUCKLE UP” and related names belong to their respective owners. This repository does not include the game itself or any extracted game assets; you must own a legitimate copy of the game.

@@ -1,0 +1,99 @@
+name: Validate Nexus Mods package
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nexus-package:
+    name: Build and validate Nexus Mods archives
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build Nexus Mods archives from source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./tools/package-nexus.ps1
+          if ($LASTEXITCODE -ne 0) { throw "package-nexus.ps1 failed with exit code $LASTEXITCODE" }
+
+      - name: Validate archive structure and Nexus Mods rules
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $dist = Join-Path (Get-Location) 'dist/nexus'
+          $expected = @{
+            'TJ20Plus-v4.2.0-NexusFull-UE4SS.zip' = @(
+              'TrashJet/Binaries/Win64/dwmapi.dll',
+              'TrashJet/Binaries/Win64/ue4ss/UE4SS.dll'
+            )
+            'TJ20Plus-v4.2.0-NexusClean.zip' = @()
+          }
+          foreach ($name in $expected.Keys) {
+            $path = Join-Path $dist $name
+            if (-not (Test-Path -LiteralPath $path)) { throw "Missing archive: $name" }
+            $zip = [IO.Compression.ZipFile]::OpenRead($path)
+            try {
+              $entries = @($zip.Entries | ForEach-Object { $_.FullName })
+              foreach ($rootDoc in @('README_INSTALL.txt', 'LICENSE.txt', 'CREDITS.txt')) {
+                  if ($entries -notcontains $rootDoc) { throw "$name missing $rootDoc" }
+              }
+              foreach ($core in @(
+                'TrashJet/Binaries/Win64/ue4ss/Mods/mods.txt',
+                'TrashJet/Binaries/Win64/ue4ss/Mods/TJ20Plus/enabled.txt',
+                'TrashJet/Binaries/Win64/ue4ss/Mods/TJ20Plus/config.txt',
+                'TrashJet/Binaries/Win64/ue4ss/Mods/TJ20Plus/Scripts/main.lua',
+                'TrashJet/Binaries/Win64/ue4ss/Mods/TJ20Plus/Scripts/SaveManager.lua',
+                'TrashJet/Binaries/Win64/ue4ss/Mods/TJ20Plus/Scripts/bin/TJ20Helper.exe'
+              )) {
+                  if ($entries -notcontains $core) { throw "$name missing $core" }
+              }
+              foreach ($extra in $expected[$name]) {
+                  if ($entries -notcontains $extra) { throw "$name missing $extra" }
+              }
+              # Nexus rejects nested archives, encrypted / non-previewable archives,
+              # backslash separators and installer scripts inside mod files.
+              foreach ($e in $entries) {
+                  if ($e -match '\\') { throw "$name has a backslash entry: $e" }
+                  if ($e -match '(?i)\.(zip|7z|rar|bat|ps1)$') { throw "$name contains a forbidden file: $e" }
+                  if ($e -match '(?i)\.(log|tmp)$') { throw "$name contains a stray file: $e" }
+              }
+              $mods = $zip.GetEntry('TrashJet/Binaries/Win64/ue4ss/Mods/mods.txt')
+              $reader = [IO.StreamReader]::new($mods.Open())
+              try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
+              if ($text -notmatch '(?m)^\s*TJ20Plus\s*:\s*1\s*$') { throw "$name did not enable the mod" }
+              Write-Host "$name OK ($($entries.Count) entries)"
+            } finally { $zip.Dispose() }
+            $sidecar = "$path.sha256"
+            $expectedHash = (Get-Content -LiteralPath $sidecar -Raw).Split(' ')[0].Trim().ToLowerInvariant()
+            $actualHash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($expectedHash -ne $actualHash) { throw "$name sidecar mismatch" }
+          }
+          $sourceZip = Join-Path $dist 'TJ20Plus-v4.2.0-Nexus-Source.zip'
+          $src = [IO.Compression.ZipFile]::OpenRead($sourceZip)
+          try {
+              $bad = @($src.Entries | Where-Object { $_.FullName -match '(?i)\.(zip|7z|rar|exe|dll|log|tmp)$' })
+              if ($bad.Count -gt 0) { throw "Source kit contains binaries: $($bad.FullName -join ', ')" }
+          } finally { $src.Dispose() }
+          Write-Host 'Nexus package validation passed.'
+
+      - name: Upload validated archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: TJ20Plus-nexus-build
+          path: |
+            dist/nexus/*.zip
+            dist/nexus/*.sha256
+            dist/nexus/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

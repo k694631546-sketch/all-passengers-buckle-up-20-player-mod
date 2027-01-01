@@ -111,10 +111,24 @@ Artifact SHA-256: <从发布 ZIP 与 .sha256 附件填写实际值>
 
 > I built TJ20Plus, an open-source multiplayer mod for the ALL PASSENGERS BUCKLE UP demo. Press F3 for an Apple iOS-inspired glass panel and raise the room limit from 6 to up to 20 players (default 20). It lifts both the Steam lobby and GameSession limits so in-progress flights with free seats stay joinable. Real backdrop blur, light/dark/auto themes, a glass opacity slider, a 20%–300% whole-panel size slider and header-drag positioning, a six-slot save manager (since v4.2.0 saves work in the lounge, airport or in flight; Load backs up first and returns to the saved day’s airport with its key values), bilingual English/Simplified Chinese UI, rebindable hotkey, autosaved config, bundled UE4SS v4.0.0 offline installer and full source under MIT. Download: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod/releases/latest
 
-**Nexus Mods（可选，若以后上传）：**
+**Nexus Mods（已制作上传包，页面文案见 `docs/NEXUSMODS_PAGE.bbcode`）：**
 
-**Title:** TJ20Plus — 20 Player Limit + Bilingual In-Game Panel & Rebindable Hotkey (Demo v1.0.0-69052845 / v1.0.0-27472029)
+**Title:** TJ20Plus - 20 Player Limit, Late Join & Save Manager (F3 Panel)
 
-**Short description:** Raise the Steam lobby and GameSession limit from 6 to 6–20 in-game with an F3 panel. Keeps in-progress flights with open seats visible for late joins. Open source (MIT).
+**Short description:** Raise the lobby limit from 6 to 6–20 in-game with an F3 panel, keep in-progress flights joinable, and manage six save slots. Bilingual, open source (MIT), offline. Includes UE4SS v4.0.0 in the Full file.
 
 **Credits:** TJ20Plus code, helper, installer and documentation by **HunNingTuu**. Includes RE-UE4SS v4.0.0 (MIT, Narknon and contributors) and ModMenu Framework v1.4.0 (MIT, Matthew arvidson; local modifications by HunNingTuu).
+
+## 7. Nexus Mods 上传格式（v4.2.0-nexusmods）
+
+N 网该游戏区没有 Vortex 扩展，现有模组统一采用「压缩包按游戏根目录相对路径打包，解压后把 `TrashJet` 文件夹合并进游戏根目录」的手工安装方式；N 网同时禁止包内嵌压缩包、加密包与含 `.bat`/`.ps1` 的安装器。因此 `docs/SHARING.md` 第 1 节描述的 GitHub 安装包**不能**直接上传 N 网。
+
+用 `tools\package-nexus.ps1` 从同一份源码生成 `dist\nexus\` 下三个文件（可由 `.github/workflows/validate-nexus.yml` 复现校验）：
+
+| 文件 | 用途 |
+|---|---|
+| `TJ20Plus-v4.2.0-NexusFull-UE4SS.zip` | N 网主文件：含已解包的 RE-UE4SS v4.0.0 |
+| `TJ20Plus-v4.2.0-NexusClean.zip` | N 网可选文件：仅模组，供已装 UE4SS 的用户 |
+| `TJ20Plus-v4.2.0-Nexus-Source.zip` | GitHub Release 附件：源码/文档，供 N 网隔离审查 |
+
+三个 ZIP 与 `.sha256`、`SHA256SUMS.txt` 一起上传到 Release `v4.2.0-nexusmods`（不要设为 Latest，避免掩盖 v4.2.0 主 Release）。压缩包根含双语 `README_INSTALL.txt`、`LICENSE.txt`、`CREDITS.txt`，下载者按 README 三步合并 `TrashJet` 后按 F3 即可。页面设置、BBCode 文案、权限与 AI 声明、被隔离申诉邮件模板见 `docs/NEXUSMODS.md`；辅助程序源码与编译步骤见 `docs/SOURCE_AND_BUILD.md`。

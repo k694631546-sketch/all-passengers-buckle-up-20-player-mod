@@ -1,0 +1,87 @@
+[size=4][b]TJ20Plus v4.2.0 — 20-player limit, late join and six-slot save manager with an F3 panel[/b][/size]
+
+[color=#d35400][b][英文说明 English][/b][/color] below, [b][中文说明][/b] after it. This is an unofficial, free and open-source (MIT) mod for the [b]Steam Demo[/b] of ALL PASSENGERS BUCKLE UP.
+
+[line]
+
+[b][size=3]1. WHAT IT DOES[/size][/b]
+
+Vanilla lobbies stop at [b]6[/b] players. TJ20Plus raises both the Steam lobby limit and the running game's GameSession limit, so you can host [b]6–20[/b] players (default 20) and friends can [b]join flights already in progress[/b] while seats are still free. Everything is controlled from an in-game [b]F3[/b] panel.
+
+[list]
+[*][b]Play tab[/b] — type 6–20 and click Apply; "Reset to 20" restores the maximum.
+[*][b]Saves tab[/b] — six slots with New / Load / Overwrite / Delete (two-step confirmation). Load backs up your current run first, then restarts the saved day at the airport with the saved key values. Only 13 numeric progress values are stored: [i]not[/i] a full world snapshot.
+[*][b]Appearance tab[/b] — Auto / Light / Dark theme, 简体中文 / English, rebindable hotkey (F1–F12, A–Z, 0–9, Space), glass-opacity slider.
+[*][b]Header[/b] — "Interface size" slider 20%–300% scales the whole panel; drag the title area to move it. Settings autosave to [b]config.txt[/b].
+[*]Apple iOS-inspired glass UI with real UMG backdrop blur; bilingual throughout.
+[/list]
+
+[b]What it does NOT do[/b]: it never modifies the game .exe, .pak files or your official saves. All capacity patches are memory-only and signature-checked; the helper refuses unknown game builds instead of guessing. It is 100% offline — no network calls, telemetry, auto-updater or telemetry. It is a fan mod, not affiliated with the developers, Valve/Steam, Nexus Mods or Thunderstore.
+
+[line]
+
+[b][size=3]2. INSTALLATION & REQUIREMENTS[/size][/b]
+
+[b]Tested game builds:[/b] [b]v1.0.0-69052845[/b] (2027-01-01 Steam update, UE 5.8 CL 58210709) and [b]v1.0.0-27472029[/b]. Windows 10/11 x64, Steam Demo (AppID 5734740). Other builds are [b]not[/b] signature-matched — the helper will refuse to patch and the panel shows a red status after three bounded asynchronous retries (5 s / 20 s / 60 s), no frame-loop stutter.
+
+[b]Loader:[/b] RE-UE4SS [b]v4.0.0[/b] (MIT). Included in the Full file; needed separately only for the Clean file.
+
+[b]Pick ONE file:[/b]
+[list]
+[*][b]MAIN — TJ20Plus-v4.2.0-NexusFull-UE4SS.zip[/b]: use this if you have never installed UE4SS. It already contains the complete, extracted RE-UE4SS v4.0.0 (dwmapi.dll, ue4ss\UE4SS.dll and defaults).
+[*][b]OPTIONAL — TJ20Plus-v4.2.0-NexusClean.zip[/b]: only if RE-UE4SS v4.0.0 is already installed in TrashJet\Binaries\Win64. Mod folder only.
+[/list]
+Both install the same mod. Downloading both is unnecessary.
+
+[b]Install (about one minute, no installer or mod manager needed):[/b]
+[list]
+[*]Fully exit the game.
+[*]Extract the ZIP to [i]any normal folder[/i] (e.g. Desktop), not directly into the game folder.
+[*]Copy the [b]TrashJet[/b] folder from the extracted files into the game root folder and let Windows [b]merge / replace[/b] when prompted. The game root is the folder that already contains "TrashJet", e.g. C:\Program Files (x86)\Steam\steamapps\common\ALL PASSENGERS BUCKLE UP Demo\
+[*]The result must contain: ...\TrashJet\Binaries\Win64\ue4ss\Mods\TJ20Plus\Scripts\main.lua
+[*]Launch through Steam and press [b]F3[/b].
+[/list]
+
+[b]If you already use other UE4SS mods:[/b] back up ...\ue4ss\Mods\mods.txt before merging, then add your other mod lines back afterwards — or copy only the [b]TJ20Plus[/b] folder and add [code]TJ20Plus : 1[/code] to your existing mods.txt by hand. The empty [b]enabled.txt[/b] inside the TJ20Plus folder also enables the mod. The included mods.txt already has the TJ20Plus line plus UE4SS defaults.
+
+[b]Uninstall:[/b] close the game, delete ...\ue4ss\Mods\TJ20Plus\, remove the [code]TJ20Plus : 1[/code] line from mods.txt. If you used the Full file and have no other UE4SS mod, you can also delete ...\Win64\ue4ss\ and ...\Win64\dwmapi.dll. Back up [b]Saves[/b] first if you want to keep your slots.
+
+[b]Multiplayer notes:[/b] the host must have TJ20Plus; everyone in a room above 6 is strongly advised to use the same mod and game version. After Apply, the host must [b]leave the current room and create a new Public Flight[/b] for Steam to advertise the new capacity — an existing lobby is not re-published in place. Stability beyond the vanilla-tested 6 players is not guaranteed; try 8–10 players first.
+
+[line]
+
+[b][size=3]3. TROUBLESHOOTING & SECURITY[/size][/b]
+[list]
+[*]F3 does nothing → check TJ20Plus\enabled.txt and the [code]TJ20Plus : 1[/code] line, then fully restart the game.
+[*]Red "unsupported build" status → the game was updated; the helper refuses unknown memory by design. Wait for a matching release.
+[*]Antivirus removed TJ20Helper.exe → it is a local offline helper written by the author. Full C# source: [url=https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod/blob/main/helper_src/TJ20Helper.cs]helper_src/TJ20Helper.cs[/url]; build steps: [url=https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod/blob/main/docs/SOURCE_AND_BUILD.md]SOURCE_AND_BUILD.md[/url].
+[*]No nested archives, no password, no internet access: every file can be previewed and scanned. SHA-256 of the main file: [code]5c090575c673e9a9d00fde5814beb068e42f4650c2a3b729d2c2512fcde769a9[/code]. SHA-256 of the Clean file: [code]65e6da46b51f80e75cfd3ce07bc9696401da670cef231f5aac1105cfce92986d[/code]. Verify with [code]certutil -hashfile <file> SHA256[/code]. Sidecars and the source-only ZIP are on the GitHub Release.
+[/list]
+
+[line]
+
+[color=#d35400][b][中文说明][/b][/color]
+
+本模组把《ALL PASSENGERS BUCKLE UP》Steam 试玩版原本 6 人的房间上限调到 [b]6–20 人[/b]（默认 20），并保留进行中航班的空位，让朋友可以中途加入。游戏内按 [b]F3[/b] 打开面板：联机页改人数并「应用设置」，存档页六槽位新建/读取/覆盖/删除（需两次确认），外观页切主题、中英文、改快捷键、调玻璃透明度；顶部「界面大小」滑块 20%–300% 整体缩放，拖动标题栏移动面板，设置自动保存。读取存档会先备份当前进度，再回到存档当天的机场恢复关键数值，只保存 13 个数值，不是完整场景快照。
+
+[b]安装[/b]：退出游戏 → 把 ZIP 解压到任意普通文件夹（不要直接解压进游戏目录）→ 把解压出的 [b]TrashJet[/b] 文件夹复制合并进游戏根目录（本来就含 TrashJet 的那一层）→ Steam 启动按 [b]F3[/b]。没装过 UE4SS 就下主文件 [b]NexusFull-UE4SS[/b]（自带 RE-UE4SS v4.0.0）；已装 UE4SS v4.0.0 才下 [b]NexusClean[/b]（仅模组）。已启用其他 UE4SS 模组的用户请先备份 mods.txt 再合并，或只复制 TJ20Plus 文件夹并手动在 mods.txt 加 [code]TJ20Plus : 1[/code]。卸载：删除 Mods\TJ20Plus 与 mods.txt 中该行即可，想保留存档先备份 Saves。
+
+[b]适用版本[/b]：试玩版 v1.0.0-69052845（2027-01-01 更新）与 v1.0.0-27472029，Windows 10/11 x64。其他构建不验签、拒绝写入。房主必须安装；应用上限后需离开旧房间重新创建「公开航班」才能在 Steam 上生效；6 人以上未经过官方测试，建议先试 8–10 人。本模组纯内存补丁、不改动游戏 exe/pak/官方存档、完全离线无联网与遥测。
+
+[b]源码与完整文档[/b]：[url=https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod]GitHub 仓库[/url]（MIT）。包内 [b]README_INSTALL.txt[/b] 有完整中英双语图文步骤、常见问题与卸载说明。
+
+[line]
+
+[b][size=3]4. CREDITS, PERMISSIONS & AI DISCLOSURE[/size][/b]
+[list]
+[*][b]HunNingTuu[/b] ([url=https://github.com/k694631546-sketch]@k694631546-sketch[/url]) — mod code, helper, documentation, translations, installer, packaging. Original parts under [b]MIT[/b].
+[*][b]RE-UE4SS v4.0.0[/b] — UE4SS team, Narknon and contributors, [url=https://github.com/UE4SS-RE/RE-UE4SS]GitHub[/url], MIT. Bundled (extracted from the official release) in the Full file only; licence text kept at ue4ss\LICENSE.
+[*][b]ModMenu Framework v1.4.0[/b] — Matthew "arvidson", [url=https://github.com/arvidson/ue4ss-ModMenu]GitHub[/url], MIT, used as the input/cursor backend. Locally modified copy; its LICENSE and original README are kept. The visible Apple-glass UI is original TJ20Plus code (lib\AppleUI.lua).
+[*]The developers of [b]ALL PASSENGERS BUCKLE UP[/b]. No game files or extracted assets are included; you must own a legitimate copy.
+[/list]
+
+[b]Permissions:[/b] modification, conversion, porting and redistribution allowed with credit under MIT; asset use limited to the MIT-licensed original files; donation points not requested; AI training allowed for the MIT-licensed original files only.
+
+[b]AI disclosure:[/b] parts of the documentation, bilingual translations and development/packaging scripts were produced with AI assistance and were reviewed, edited and tested by the author (HunNingTuu). All shipped Lua/C# code, signatures and offsets were verified in the live game and by the offline test harness (see docs\TEST_REPORT.md on GitHub). This is original work, not a fork or translation of any other user-submitted Nexus Mods content; no other author's mod files are included.
+
+[b]Disclaimer:[/b] unofficial fan-made mod, not affiliated with, endorsed by or sponsored by the developer or publisher of ALL PASSENGERS BUCKLE UP, Valve/Steam, Nexus Mods, Thunderstore or r2modman. Use at your own risk.

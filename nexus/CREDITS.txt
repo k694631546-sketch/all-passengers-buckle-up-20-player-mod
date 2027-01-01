@@ -1,0 +1,71 @@
+==========================================================================
+ TJ20Plus v4.2.0 - CREDITS, PERMISSIONS & AI DISCLOSURE
+ 致谢、授权与 AI 辅助声明
+==========================================================================
+
+ PROJECT / 项目
+   TJ20Plus - ALL PASSENGERS BUCKLE UP 20-Player & Late Join Mod
+   Author / 作者: HunNingTuu (GitHub: k694631546-sketch)
+   Licence / 许可: MIT - see LICENSE.txt
+   Source / 源码: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod
+
+
+ THIRD-PARTY COMPONENTS / 第三方组件
+   * RE-UE4SS v4.0.0 (loader)
+     Author: UE4SS team, Narknon and contributors
+     Source: https://github.com/UE4SS-RE/RE-UE4SS
+     Licence: MIT - full text kept at TrashJet\Binaries\Win64\ue4ss\LICENSE
+     Included only in the "NexusFull-UE4SS" package, extracted from the
+     official release archive (no nested archives, no modifications).
+
+   * ModMenu Framework v1.4.0 (input/cursor backend)
+     Author: Matthew "arvidson"
+     Source: https://github.com/arvidson/ue4ss-ModMenu
+     Licence: MIT - full text kept at
+     TrashJet\Binaries\Win64\ue4ss\Mods\TJ20Plus\Scripts\lib\ModMenu\LICENSE
+     This is a locally modified copy; local changes are documented in
+     docs\ModMenu-LOCAL-CHANGES.md on GitHub. The visible Apple-glass UI is
+     original TJ20Plus code (lib\AppleUI.lua), not a ModMenu theme.
+
+   * ALL PASSENGERS BUCKLE UP - game by its respective developers.
+     No game executable, .pak, extracted asset or object dump is included.
+     You must own a legitimate copy of the game (Steam Demo, AppID 5734740).
+
+
+ ORIGINAL WORK / 原创内容
+   main.lua, SaveManager.lua, AppleUI.lua, helper_src\TJ20Helper.cs,
+   installer scripts, documentation and translations are original work by
+   HunNingTuu (2026), MIT licensed. "Apple", "iOS" and similar names are used
+   only as design references and belong to their respective owners.
+
+
+ PERMISSIONS / 授权（Nexus Mods 页面对应设置）
+   - Modification / conversion / porting: allowed with credit (MIT).
+   - Redistribution: allowed with the MIT notice and this credits file.
+   - Asset use: only the MIT-licensed original files; no game assets.
+   - Commercial use / donation points: not requested; permitted by MIT.
+   - AI training: allowed for the MIT-licensed original files only.
+
+
+ AI DISCLOSURE / AI 辅助声明
+   EN: Parts of the documentation, bilingual translations and development
+       scripts were produced with AI assistance and were reviewed, edited
+       and tested by the author (HunNingTuu). All shipped Lua/C# code,
+       signatures, offsets and behaviour were verified in the live game
+       and by the offline test harness; see docs\TEST_REPORT.md.
+   中文：部分文档、中英双语翻译与开发/打包脚本由 AI 辅助生成，并已由作者
+       HunNingTuu 审阅、修改与测试。所有随包发布的 Lua/C# 代码、签名与
+       偏移均在实机与离线测试中验证，详见 docs\TEST_REPORT.md。
+   This mod is an original work, not a fork, patch or translation of any
+   other user-submitted Nexus Mods content. No other author's mod files
+   are included.
+
+
+ DISCLAIMER / 免责声明
+   Unofficial fan-made mod. Not affiliated with, endorsed by or sponsored
+   by the developer or publisher of ALL PASSENGERS BUCKLE UP, Valve/Steam,
+   Nexus Mods, Thunderstore or r2modman. Use at your own risk. This is a
+   memory-only, offline mod: it does not modify game files and does not
+   connect to the internet.
+
+==========================================================================

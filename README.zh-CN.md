@@ -28,6 +28,24 @@
 
 > **不提供 Thunderstore / 雷霆管理器安装包。** 该 Demo 没有对应的 Thunderstore 社区页，且 TJ20Plus 是 UE4SS 模组而不是 BepInEx 插件，硬套 Thunderstore 清单无法正确部署。请使用 ZIP + `Install.bat`。
 
+## N 网（Nexus Mods）专用格式
+
+如果你是从 [N 网该游戏区](https://www.nexusmods.com/games/allpassengersbuckleup/mods) 下载的 TJ20Plus，安装更简单，**不需要安装器或模组管理器**：
+
+1. 完全退出游戏。
+2. 把 ZIP 解压到任意普通文件夹（不要直接解压进游戏目录）。
+3. 把解压出的 `TrashJet` 文件夹复制／合并进游戏根目录 `...\steamapps\common\ALL PASSENGERS BUCKLE UP Demo\`。
+4. 从 Steam 启动游戏，按 **F3**。
+
+从 [`v4.2.0-nexusmods` Release](https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod/releases/tag/v4.2.0-nexusmods) 或 N 网页面**二选一**下载：
+
+| 文件 | 适用 |
+|---|---|
+| `TJ20Plus-v4.2.0-NexusFull-UE4SS.zip` | 没装过 UE4SS 的用户，自带 RE-UE4SS v4.0.0（主文件） |
+| `TJ20Plus-v4.2.0-NexusClean.zip` | 已装 RE-UE4SS v4.0.0 的用户（仅模组本体） |
+
+两个包内都附带中英双语 `README_INSTALL.txt`、`LICENSE.txt`、`CREDITS.txt`。压缩包根按游戏根目录相对路径排版，UE4SS 已**解包**（N 网禁止包内嵌压缩包），不含 `.bat`/`.ps1` 安装脚本。已启用其他 UE4SS 模组的用户请先备份 `mods.txt` 再合并，包内 README 有详细说明。开源打包套件、合规清单与页面文案见 [nexus/README.md](nexus/README.md) 和 [docs/NEXUSMODS.md](docs/NEXUSMODS.md)。
+
 ## 功能一览
 
 - **游戏内调节房间容量 6–20 人**：人数包含主机，默认 **20 人**。在面板输入数字后点「应用」；点「恢复 20 人」立即回到最大值。
@@ -323,10 +341,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 │  ├─ ARCHITECTURE.md               逆向笔记、RVA、为何要打两处补丁
 │  ├─ ModMenu-LOCAL-CHANGES.md      ModMenu 的全部本地修改
 │  ├─ SHARING.md                    分享/发布检查清单
+│  ├─ NEXUSMODS.md                 N 网合规清单与隔离申诉模板
+│  ├─ NEXUSMODS_PAGE.bbcode        可直接粘贴的 N 网页面 BBCode 文案
+│  ├─ SOURCE_AND_BUILD.md          编译产物源码与构建步骤（供审查）
 │  └─ screenshots/                  真实中文与英文面板截图
+├─ nexus/                           N 网发布格式开源套件
+│  ├─ README.md                     如何复现打包并上传 N 网
+│  ├─ README_INSTALL.txt            随包中英双语安装/使用/卸载说明
+│  └─ CREDITS.txt                   许可、授权与 AI 辅助声明
 └─ tools/
    ├─ build.ps1                     从源码重建 TJ20Helper.exe
-   └─ package.ps1                   生成 dist/TJ20Plus-v4.2.0.zip 及 SHA-256
+   ├─ package.ps1                   生成 dist/TJ20Plus-v4.2.0.zip 及 SHA-256
+   └─ package-nexus.ps1             生成 dist/nexus/ 下 N 网上传 ZIP 与校验文件
 ```
 
 ## 从源码构建与打包
@@ -336,10 +362,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package-nexus.ps1
 ```
 
 - `tools\build.ps1`：由 `helper_src\TJ20Helper.cs` 重建 `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe`。
 - `tools\package.ps1`：生成 `dist\TJ20Plus-v4.2.0.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
+- `tools\package-nexus.ps1`：生成 `dist\nexus\` 下三个 N 网格式 ZIP（Full / Clean / Source）及 `.sha256` 校验文件；固定 ZIP 时间戳，输出可字节级复现，并由 `Validate Nexus Mods package` 工作流自动校验。
 - Lua 文件由 UE4SS 直接解释，无需编译。
 
 ## 贡献、安全与许可

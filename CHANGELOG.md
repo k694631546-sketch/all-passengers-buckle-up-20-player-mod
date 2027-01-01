@@ -2,6 +2,12 @@
 
 ## 4.2.0 — 2027-01-01
 
+### Added / 新增（Nexus Mods 发布格式，2027-01-01）
+- 新增 `nexus/` 开源发布套件与 `tools/package-nexus.ps1`：把同一份源码转换成 N 网上传格式。产出 `TJ20Plus-v4.2.0-NexusFull-UE4SS.zip`（主文件，自带已解包 RE-UE4SS v4.0.0）、`...-NexusClean.zip`（仅模组）、`...-Nexus-Source.zip`（源码/文档），以及 `.sha256` 与 `SHA256SUMS.txt`。固定 ZIP 时间戳，重复构建字节一致。
+- 合规处理：压缩包根按游戏根目录 `TrashJet\...` 相对路径排版；UE4SS 官方包先解包，避免 N 网禁止的嵌套压缩包；不含安装器 `.bat`/`.ps1`、加密、日志与临时文件；根目录附中英双语 `README_INSTALL.txt`、`LICENSE.txt`、`CREDITS.txt`；`mods.txt` 含 `TJ20Plus : 1` 且 README 明确提示已有其他 UE4SS 模组的用户先备份合并。
+- 新增 `docs/NEXUSMODS.md`（合规清单、页面设置、隔离申诉模板）、`docs/NEXUSMODS_PAGE.bbcode`（可直接粘贴的页面文案，含 AI 辅助声明与 Credits）、`docs/SOURCE_AND_BUILD.md`（编译产物源码与构建步骤，供 N 网审查）与 `.github/workflows/validate-nexus.yml`（自动重建并校验压缩包结构与哈希）。
+- 中英双语 README 增加「N 网格式」安装小节；成品与源码包发布在 GitHub Release `v4.2.0-nexusmods`（不设为 Latest）。
+
 ### Fixed / 修复
 - **适配 2027-01-01 游戏更新（Steam Demo `v1.0.0-69052845`，UE 5.8 CL 58210709）**：`TJ20Helper.exe` 从单一旧构建升级为 `BuildProfile` 双配置。新配置 `ue58-58210709` 使用重新定位并通过唯一性验签的 5 个地址——人数上限指令 `0x4A2349F`（`Session.NumPublicConnections` 立即数 +4）与 `0x4A34FF2`（`GameSession.MaxPlayers` 立即数 +6）；`ReturnToLobby` `0x4A409A0`、`AirportRefresh` `0x4A3B1A0`、`BeginBoarding` `0x4A42530`。旧配置 `demo-27472029` 保留。`apply` 遍历全部配置、核对两处人数机器码后才写入；`leaveflight`/`startday` 只在对应配置的三处入口及状态布局全部验签通过后调用；未知构建仍返回非零且不写内存。
 - **更新后异常卡顿的根因**：旧版 `main.lua` 的每 3 秒一次 `tick` 在 `helper_ok=false` 时同步调用 `os.execute` 重试。游戏更新后旧辅助每次都因签名不匹配退出（退出码 3）；每条命令阻塞界面帧线程约 1–8 秒，无限重试造成持续停顿。v4.2.0 删除了帧循环里的同步重试：失败后只在 **+5 秒、+20 秒、+60 秒** 启动至多三次异步重试，之后停止并用红色状态提示，可手动再次点“应用设置”或查阅日志。手动应用仍异步；成功或手动发起新尝试会清零重试计数，成功后不再探测。
