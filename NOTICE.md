@@ -1,4 +1,4 @@
-# Notices and third-party credits / 声明与第三方致谢
+﻿# Notices and third-party credits / 声明与第三方致谢
 
 ## Project ownership / 项目归属
 
@@ -30,6 +30,12 @@ These components remain under their respective licenses and copyrights. Their or
 `mod/TJ20Plus/Scripts/SaveManager.lua` is an original TJ20Plus file written by **HunNingTuu** in 2026 and licensed under the project's MIT License. It is a self-contained numeric-progress save manager: it validates a fixed field whitelist, never executes code from a save file, writes only under `Mods\TJ20Plus\Saves`, keeps `.bak` / `before-load.tjsave` backups and rolls back a failed load. It does not copy or bundle third-party save-editor code.
 
 `mod/TJ20Plus/Scripts/SaveManager.lua` 是 **HunNingTuu** 于 2026 年为 TJ20Plus 原创的文件，采用本项目 MIT 许可。它是自包含的数值进度存档管理器：按固定字段白名单校验、绝不执行存档文件中的代码、只写入 `Mods\TJ20Plus\Saves`、保留 `.bak`／`before-load.tjsave` 备份并在读取失败时回滚；未复制或捆绑第三方存档编辑器代码。
+
+### v4.2.0 updated-build and stutter-fix changes / v4.2.0 新版适配与卡顿修复
+
+The v4.2.0 changes to `helper_src/TJ20Helper.cs`, `mod/TJ20Plus/Scripts/main.lua` and `mod/TJ20Plus/Scripts/lib/AppleUI.lua` are original work by **HunNingTuu**, licensed under this project's MIT License. The helper adds a second, separately signature-checked build profile and keeps the previous one; the Lua changes replace unbounded synchronous retries with three asynchronous delayed attempts and reduce idle UI refresh work. No new third-party code or game assets are included; the game executable and its native routines are not redistributed. The new screenshots in `docs/screenshots/` are read-only captures of the running game; `panel-v4.2.0-new-build-zh.jpg` is cropped to remove the bottom status bar containing the player account name. No personal chat, Steam ID or account identifier is included.
+
+v4.2.0 对 `helper_src/TJ20Helper.cs`、`mod/TJ20Plus/Scripts/main.lua`、`mod/TJ20Plus/Scripts/lib/AppleUI.lua` 的修改均为 **HunNingTuu** 原创并沿用本项目 MIT 许可：辅助程序新增一套独立验签的新版构建配置并保留旧配置；Lua 将无上限同步重试改为三次异步延迟重试，并减少空闲界面的刷新工作。未引入新的第三方代码或游戏素材，也未再分发游戏可执行文件或原生例程。`docs/screenshots/` 中新增的是实机运行截图的只读捕获。
 
 ### v4.1.0 anytime-save additions / v4.1.0 随时存档补充
 

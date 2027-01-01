@@ -4,7 +4,7 @@
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
 ![Platform: Windows 10/11 x64](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-blue.svg)
-![Game build: 1.0.0-27472029](https://img.shields.io/badge/game%20build-1.0.0--27472029-orange.svg)
+![Game builds: 1.0.0-69052845 / 1.0.0-27472029](https://img.shields.io/badge/game%20builds-1.0.0--69052845%20%7C%201.0.0--27472029-orange.svg)
 ![Latest release](https://img.shields.io/github/v/release/k694631546-sketch/all-passengers-buckle-up-20-player-mod)
 
 **《ALL PASSENGERS BUCKLE UP》Steam Demo 的开源多人模组。**  
@@ -18,7 +18,7 @@
 
 ## 快速开始
 
-1. 从 [Releases](../../releases/latest) 页面下载 **`TJ20Plus-v4.1.0.zip`**。
+1. 从 [Releases](../../releases/latest) 页面下载 **`TJ20Plus-v4.2.0.zip`**。
 2. **完全退出**《ALL PASSENGERS BUCKLE UP》。
 3. 把 ZIP 解压到游戏目录以外的普通文件夹（例如桌面）。
 4. 双击 **`Install.bat`**。
@@ -41,20 +41,20 @@
 - **顶部标签分区，界面不堆叠（v4.0.0）**：面板按「联机」「存档」「外观」三页组织；人数上限在「联机」页，存档在「存档」页，主题／语言／快捷键／玻璃透明度在「外观」页；界面大小滑块与关闭按钮始终固定在标题栏。
 - **完整中英双语界面**：默认「自动」跟随游戏语言；也可手动选「简体中文」或「English」，选择会被记住。
 - **可自由改键**：支持 **F1–F12、A–Z、0–9、空格**；录制时按 `Esc` 取消。新按键立即生效，重启后保持。
-- **应用上限不卡顿**：带签名校验的辅助程序在后台线程调用，应用时不会冻结游戏。
+- **新版本适配＋卡顿修复（v4.2.0）**：辅助程序内置两套分别验签的构建配置——当前 Steam 更新 **v1.0.0-69052845**（UE 5.8，CL 58210709）与旧版 v1.0.0-27472029。若游戏再次更新导致所有已知签名不匹配，自动重试改为异步且有上限（仅 **5 秒 / 20 秒 / 60 秒** 三次），绝不在界面帧循环里启动辅助进程；修复了更新后每 3 秒同步重试导致游戏反复冻结的问题。
 - **设置自动保存**：人数上限、界面语言、快捷键、主题、玻璃透明度与界面大小自动写入 `config.txt`，每次启动自动应用。
-- **仅修改内存且强制验签**：不修改游戏 exe、pak 或游戏官方存档。辅助程序写入前核对两处机器码签名，写入后回读验证；游戏更新导致签名不匹配时会明确报错，不会乱写内存。存档管理只读写模组目录内的独立 `.tjsave` 文件。
+- **仅修改内存且强制验签**：不修改游戏 exe、pak 或游戏官方存档。辅助程序写入前核对所选构建配置的机器码签名，写入后回读验证；未知版本直接拒绝，不会乱写内存。自动重试失败三次后停止并用红色状态提示，可手动再次点“应用设置”。存档管理只读写模组目录内的独立 `.tjsave` 文件。
 
 ## 已测试游戏版本
 
 | 项目 | 内容 |
 |---|---|
 | 游戏 | 《ALL PASSENGERS BUCKLE UP》**Steam Demo** |
-| 实测构建 | **v1.0.0-27472029**（主菜单右上角可见） |
+| 实测构建 | **v1.0.0-69052845** — 2027-01-01 Steam 更新，UE 5.8 CL 58210709（当前实机验证）；**v1.0.0-27472029** — 旧版，保留配置 |
 | Steam AppID | `5734740` |
 | 平台 | Windows 10 / 11 x64 |
 | 模组加载器 | RE-UE4SS **v4.0.0**（发布 ZIP 已内置） |
-| 模组版本 | TJ20Plus **v4.1.0** |
+| 模组版本 | TJ20Plus **v4.2.0** |
 | 作者 | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
 **不承诺兼容其他游戏构建。** 遇到未知版本时，原生辅助程序会拒绝打补丁；纯 Lua 的界面仍可打开。
@@ -111,7 +111,7 @@
 - 这是模组内置的**关键数值检查点**，不是完整世界快照：不保存角色位置／朝向、飞机姿态、乘客／行李／货舱／舱门、合同列表内容、外观装扮、天气格子、联机状态或阶段计时器。`SelectedContract` 只保存已选合同编号；若该编号在当前局不存在，读取会回退为 `-1`（未选）。
 - 读档会让当前对局回到存档日期的机场，因此联机时**只建议主机在确保不会破坏其他玩家体验时使用**；模组不会把其他客户端同步到你的存档，也不会传送他们。单人游玩最安全。
 - 没有自动定时存档、云同步或无限槽位；只写入模组自己目录，绝不改游戏官方存档。卸载前如需保留档案请自行备份 `Saves`；`Uninstall.ps1` 会先把非空存档复制到 `TJ20Plus-Saves-backup`。
-- 原版返回流程（`ReturnToLobby`、`AirportRefresh`、`BeginBoarding`）是本机实测构建 `v1.0.0-27472029` 的原生例程，辅助程序先核对机器码签名再调用。**更换游戏构建后不会冒险调用**，需要重新适配；v4.1.0 已由用户在实机确认可用（2026-12-27，见下方“验证情况”）。
+- v4.2.0 根据构建号加载独立的 `BuildProfile`：`1.0.0-69052845`（UE 5.8）使用 RVA `0x4A409A0`（`ReturnToLobby`）、`0x4A3B1A0`（`AirportRefresh`）和 `0x4A42530`（`BeginBoarding`）；旧版 `1.0.0-27472029` 的原配置保留。每套配置都先核对各自的机器码签名再调用，未知版本直接拒绝。两个构建上的人数上限与存读档均已在实机验证，证据与限制见下方验证表及 `docs/TEST_REPORT.md`。
 
 **存档文件位置与格式**：
 
@@ -170,7 +170,7 @@ uiscale=100
 
 ### 方式 A：一键安装（推荐）
 
-1. 从 [Releases](../../releases/latest) 下载 `TJ20Plus-v4.1.0.zip` 并解压。
+1. 从 [Releases](../../releases/latest) 下载 `TJ20Plus-v4.2.0.zip` 并解压。
 2. 完全退出游戏。
 3. 双击 `Install.bat`。
    - 自动查找 Steam 与该 Demo；
@@ -234,6 +234,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 | v4.0.1 标题大小滑块层级＋模型回归 | **通过（离线 UMG 模拟）** | 更新 `tests/test_appleui_live_mock.py`：`V401_REGRESSIONS_OK sliderZ=1200 uiScale=1.80 leftDelta=496.0`；断言原生 Slider 的 ZOrder=1200 高于三个页面 Canvas，原生值 1.8 会更新 `uiScale`、标签 `180%` 并触发重排；`APPLEUI_LIVE_MOCK_OK objects=385` |
 | v4.0.1 浅色＋深色存档操作按钮启用／禁用令牌 | **通过（离线令牌级检查）** | 引擎桩断言两套主题中禁用态背景、文字、描边分别与所有启用操作／强调色不同；启用态中性及警示背景不透明度高于禁用态。该检查不是实机像素或对比度测量 |
 | v4.0.1 修复后的实机鼠标拖动／存档按钮 | **本轮未验证** | 用户正在正常游玩并要求不要打扰；没有重启、停止、注入或发送输入。仅把磁盘文件更新为 v4.0.1，运行中的进程仍使用启动时加载的脚本，待下一次自行启动后生效 |
+| v4.2.0 更新后构建（v1.0.0-69052845 / UE 5.8）人数上限补丁 | **通过（实机）** | 2027-01-01 15:44:31–32 启动日志：`startup helper=true target=20 version=4.2.0`；辅助日志 `applied pid=32248 profile=ue58-58210709 limit=20`。对局中只读 `TJ20Helper.exe status` 返回 `sessionLimit=20 gameSessionMaxPlayers=20 nativeSignatures=True`；F3 面板显示绿色“设置已生效：20 人”及页脚 `TJ20Plus v4.2.0`。这里验证的是两份内存上限，本机没有 20 个账号做实机满员大厅。 |
+| v4.2.0 卡顿根因＋有上限异步重试 | **通过（离线自动化＋实机正常运行）** | 受影响旧日志显示更新后旧辅助每轮同步重试都退出码 3，每次 `os.execute` 阻塞帧线程数秒。真实 `main.lua` 在 Lua 5.4＋受控辅助桩中输出 `MAIN_SAVE_V42_HARNESS_OK 405 views; 15 helper invocations; retry backoff verified`：`tick` 内绝不启动 helper，仅在失败后 +5 秒、+20 秒、+60 秒各异步重试一次，成功后在随后 200 帧不再探测。更新后的实机启动辅助一次成功，未出现自动重试日志，界面与对局正常运行。 |
+| v4.2.0 更新后实机存档／读档全程 | **通过（实机日志，用户主动操作）** | 用户在本机更新后的 v4.2.0 中操作：`save load begin slot=1 ... mod=4.2.0`；`native leaveflight ok pid=32248 phase=0 staging=False day=1`；`native startday ok pid=32248 phase=1 staging=False day=5 money=3477 quota=6250 earned=6643`；`save loaded slot=1 ... phase=airport mod=4.2.0`。随后只读截图显示已回到机场且金钱为 $3,477。证实新版三个 native 入口均可调用。 |
 | v4.1.0 任意阶段存档＋读档回机场（离线自动化） | **通过（离线模拟）** | 真实 `main.lua` + `SaveManager.lua` 在 Lua 5.4 模拟环境：`MAIN_SAVE_V41_HARNESS_OK 56 views; 10 helper invocations`。覆盖飞行途中新建、首次读取/覆盖确认、`leaveflight→startday` 调用顺序、13 项恢复与回读、写入失败回滚、切换失败不改数值、六槽满、损坏槽、删除等。 |
 | v4.1.0 v4.0 界面回归（离线 UMG 模拟） | **通过（离线模拟）** | `tests/test_appleui_live_mock.py`：`V401_REGRESSIONS_OK ...`、`APPLEUI_LIVE_MOCK_OK objects=385`、`APPLEUI_LIVE_MOCK_LOG_OK`。与真实 `SaveManager.lua` 的单元测试一起通过；不是实机像素或实机操作证明。 |
 | v4.1.0 原生辅助入口签名（对运行中游戏的只读核对） | **通过（只读）** | 在已更新磁盘文件的安装目录运行 `TJ20Helper.exe status`：`nativeSignatures=True`、两处人数上限均为 20。只读取签名和现有字段，**未调用 `leaveflight/startday`，未写运行中游戏内存**。 |
@@ -286,7 +289,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 目前不行：没有对应社区页且格式不是 BepInEx。请直接分享 GitHub Release 的 ZIP 和本仓库，用户双击 `Install.bat` 即可。
 
 **支持正式版或非 Steam 版吗？**  
-本版本只针对 Steam Demo 构建 `1.0.0-27472029`；其他版本不保证可用，验签会拒绝未知内存签名。
+本版本针对 Steam Demo 构建 `1.0.0-69052845`（UE 5.8，当前）与 `1.0.0-27472029`（旧版）。其他版本不保证可用；验签会拒绝未知内存签名，并有上限的后台重试会停止并报告不支持。
 
 ## 仓库结构
 
@@ -313,7 +316,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 ├─ helper_src/TJ20Helper.cs         原生辅助程序的 C# 源码
 ├─ redist/UE4SS_v4.0.0.zip          官方 UE4SS v4.0.0 发布包及许可证
 ├─ docs/
-│  ├─ RELEASE_NOTES_v4.1.0.md       v4.1.0 发布说明
+│  ├─ RELEASE_NOTES_v4.2.0.md       v4.2.0 发布说明（当前）
+│  ├─ RELEASE_NOTES_v4.1.0.md       v4.1.0 发布说明（历史）
 │  ├─ RELEASE_NOTES_v4.0.1.md       v4.0.1 发布说明（历史）
 │  ├─ TEST_REPORT.md                实测证据与限制
 │  ├─ ARCHITECTURE.md               逆向笔记、RVA、为何要打两处补丁
@@ -322,7 +326,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install.ps1 -GameDir "D:\�
 │  └─ screenshots/                  真实中文与英文面板截图
 └─ tools/
    ├─ build.ps1                     从源码重建 TJ20Helper.exe
-   └─ package.ps1                   生成 dist/TJ20Plus-v4.1.0.zip 及 SHA-256
+   └─ package.ps1                   生成 dist/TJ20Plus-v4.2.0.zip 及 SHA-256
 ```
 
 ## 从源码构建与打包
@@ -335,7 +339,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1`：由 `helper_src\TJ20Helper.cs` 重建 `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe`。
-- `tools\package.ps1`：生成 `dist\TJ20Plus-v4.1.0.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
+- `tools\package.ps1`：生成 `dist\TJ20Plus-v4.2.0.zip` 并打印 SHA-256；ZIP 包含安装器、模组、辅助程序源码、UE4SS、文档和工具。
 - Lua 文件由 UE4SS 直接解释，无需编译。
 
 ## 贡献、安全与许可

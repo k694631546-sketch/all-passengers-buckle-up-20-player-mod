@@ -4,7 +4,7 @@
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
 ![Platform: Windows 10/11 x64](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-blue.svg)
-![Game build: 1.0.0-27472029](https://img.shields.io/badge/game%20build-1.0.0--27472029-orange.svg)
+![Game builds: 1.0.0-69052845 / 1.0.0-27472029](https://img.shields.io/badge/game%20builds-1.0.0--69052845%20%7C%201.0.0--27472029-orange.svg)
 ![Latest release](https://img.shields.io/github/v/release/k694631546-sketch/all-passengers-buckle-up-20-player-mod)
 
 **A free, open-source multiplayer mod for the Steam demo of _ALL PASSENGERS BUCKLE UP_.**  
@@ -18,7 +18,7 @@ Raise the room limit from the vanilla **6** players to **6–20** (default **20*
 
 ## Quick start
 
-1. Download the latest **`TJ20Plus-v4.1.0.zip`** from the [Releases](../../releases/latest) page.
+1. Download the latest **`TJ20Plus-v4.2.0.zip`** from the [Releases](../../releases/latest) page.
 2. Fully exit _ALL PASSENGERS BUCKLE UP_.
 3. Extract the ZIP to a normal folder outside the game directory (for example, Desktop).
 4. Double-click **`Install.bat`**.
@@ -41,7 +41,7 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 - **Organised tabs (v4.0.0)** — the panel is split into **Play** (player limit + Apply/Reset), **Saves** (slot library) and **Appearance** (theme, language, hotkey, glass opacity). The Interface size slider and close button stay in the header on every tab.
 - **Bilingual UI** — complete **简体中文** and **English** text. Default **Auto** follows the game language; you can also select a language manually and it is remembered.
 - **Rebindable hotkey** — choose F1–F12, A–Z, 0–9 or Space. Press `Esc` to cancel recording. The new key works immediately and persists across restarts.
-- **Non-blocking Apply** — the checked helper runs on a background thread, so the game does not freeze while the limit is applied.
+- **New game build support + stutter fix (v4.2.0)** — the helper now carries two signature-checked profiles: the current Steam update **v1.0.0-69052845** (UE 5.8, CL 58210709) and the previous v1.0.0-27472029. When a game update rejects every known signature, automatic retries are asynchronous and bounded to **5 s / 20 s / 60 s**; they never launch a helper process from the UI frame loop. This replaces the old every-3-seconds synchronous retry that froze the game after an update.
 - **Autosaved settings** — the chosen limit, language, hotkey, theme, glass opacity and interface size are written to `config.txt` and re-applied at every launch.
 - **Memory-only, signature-checked patches** — capacity changes live only in RAM; the game’s `.exe`, `.pak` files and its own official saves are never modified. The helper verifies both machine-code signatures before writing and checks the result after writing. Save management reads and writes only separate `.tjsave` files inside the mod folder. If the game updates, the helper reports an error instead of guessing.
 
@@ -50,14 +50,15 @@ That is all. The release ZIP is self-contained: it bundles **RE-UE4SS v4.0.0**, 
 | | |
 |---|---|
 | Game | _ALL PASSENGERS BUCKLE UP_ — **Steam Demo** |
-| Tested build | **v1.0.0-27472029** (version string visible in the game) |
+| Tested builds | **v1.0.0-69052845** — 2027-01-01 Steam update, UE 5.8 CL 58210709 (current live-tested build) · **v1.0.0-27472029** — previous build, profile retained |
 | Steam AppID | `5734740` |
 | Platform | Windows 10 / 11 x64 |
 | Mod loader | RE-UE4SS **v4.0.0** (bundled in the release ZIP) |
-| Mod version | TJ20Plus **v4.1.0** |
+| Mod version | TJ20Plus **v4.2.0** |
 | Author | **HunNingTuu** — [@k694631546-sketch](https://github.com/k694631546-sketch) |
 
-Other game builds are **not** claimed to be compatible. The native helper refuses to patch unknown signatures; meanwhile the purely Lua UI can still be opened.
+Only the two builds listed above have helper profiles. The native helper verifies each profile’s machine-code signatures and refuses unknown builds (it never patches unknown memory). The purely Lua UI can still be opened on an unsupported build;
+if an update cannot be patched, retries stop after three background attempts and a red status asks you to update or press Apply again.
 
 ## How to use
 
@@ -111,7 +112,7 @@ Press **F3**, then open the second tab **Saves**.
 - This is a **key-progress checkpoint**, not a full world snapshot: it does not save position/facing, aircraft pose, passengers/baggage/cargo/doors, contract contents, cosmetics, weather cells, multiplayer session state or phase timers. Only the selected-contract id is stored; if that id is unavailable in the current run, loading falls back to `-1` (none).
 - Loading returns your current session to the saved day's airport. In multiplayer only the host should use it when it will not disrupt others; saves are **not synced** and other clients are not teleported. Single-player is the safe case.
 - Six slots, no timed autosave, no cloud sync. Files live only in the mod folder and never touch the official save. Back up `Saves` if you uninstall manually; `Uninstall.ps1` first copies non-empty saves to `TJ20Plus-Saves-backup`.
-- The native routines `ReturnToLobby`, `AirportRefresh` and `BeginBoarding` belong to this tested build `v1.0.0-27472029`. The helper verifies their machine-code signatures first and refuses other builds. **Confirmed working by the user in the live game on this machine (2026-12-27)** — see the verification table for the logged evidence.
+- v4.2.0 loads a separate `BuildProfile` after checking the executable build: `1.0.0-69052845` (UE 5.8) uses RVAs `0x4A409A0` (`ReturnToLobby`), `0x4A3B1A0` (`AirportRefresh`) and `0x4A42530` (`BeginBoarding`); the previous `1.0.0-27472029` profile is retained. Each profile verifies its own machine-code signatures before patching or calling any routine and refuses unknown builds. Capacity and save/load were exercised in the live game on both builds — see the verification table and `docs/TEST_REPORT.md` for exact evidence.
 
 **Where saves live / format:**
 
@@ -168,7 +169,7 @@ You can edit the file in Notepad while the game is closed; normally you never ne
 
 ### Option A — one-click installer (recommended)
 
-1. Download `TJ20Plus-v4.1.0.zip` from [Releases](../../releases/latest) and extract it.
+1. Download `TJ20Plus-v4.2.0.zip` from [Releases](../../releases/latest) and extract it.
 2. Exit the game completely.
 3. Run `Install.bat`.
    - Locates Steam and the demo automatically.
@@ -232,6 +233,9 @@ TJ20Plus is tested on the real game installation, not only analysed statically. 
 | v4.0.1 header size-slider layering + model regression | **Passed (offline UMG mock)** | Updated `tests/test_appleui_live_mock.py`: `V401_REGRESSIONS_OK sliderZ=1200 uiScale=1.80 leftDelta=496.0`; asserts the native Slider ZOrder is 1200, above all three page canvases, native value 1.8 updates `uiScale`, label `180%` and moves the frame; `APPLEUI_LIVE_MOCK_OK objects=385` |
 | v4.0.1 enabled/disabled save-action tokens in Light + Dark | **Passed (token-level offline check)** | Mock assertions require disabled background, label and rim to differ from every enabled action/accent in both themes; enabled neutral and destructive fills are stronger than disabled. Not a pixel or real-game contrast measurement |
 | v4.0.1 post-fix real mouse drag / save buttons | **Not verified in this session** | User was actively playing and asked not to be disturbed; no restart, injection or input was sent. Only the on-disk files are v4.0.1; the running process keeps its previously loaded scripts until the next user-initiated launch |
+| v4.2.0 capacity patch on the updated game (v1.0.0-69052845 / UE 5.8) | **Passed — live** | Startup log on 2027-01-01 15:44:31–32: `startup helper=true target=20 version=4.2.0`; helper log `applied pid=32248 profile=ue58-58210709 limit=20`. Read-only `TJ20Helper.exe status` during the session returned `sessionLimit=20 gameSessionMaxPlayers=20 nativeSignatures=True`. The F3 panel showed the green “Active: 20 players” state and footer `TJ20Plus v4.2.0`. This verifies the in-memory limits; a 20-account live lobby was not available. |
+| v4.2.0 stutter root cause + bounded asynchronous retry | **Passed — offline harness + live normal operation** | Logs from the affected 15:32–15:34 run showed the old helper exiting with code 3 on every synchronous retry; each `os.execute` blocked the frame thread for seconds. Real `main.lua` under Lua 5.4 with a controlled helper stub (`MAIN_SAVE_V42_HARNESS_OK 405 views; 15 helper invocations; retry backoff verified`) confirms: no helper call inside `tick`, exactly three background retries at +5 s, +20 s, +60 s, no re-probe after success. In the live updated game the startup helper succeeded once and no auto-retry lines appeared. |
+| v4.2.0 real save/load flow on the updated game | **Passed — observed in the running game (user-triggered)** | While the user played the updated installed v4.2.0, the logs recorded `save load begin slot=1 ... mod=4.2.0`, `native leaveflight ok pid=32248 phase=0 staging=False day=1`, `native startday ok pid=32248 phase=1 staging=False day=5 money=3477 quota=6250 earned=6643`, then `save loaded slot=1 ... phase=airport mod=4.2.0`. A read-only screenshot afterwards showed the airport with $3,477. This confirms the new native profile’s three entry points in the live game. |
 | v4.1.0 save at any stage + load back to the airport (offline automation) | **Passed (offline mock)** | Real `main.lua` + `SaveManager.lua` under Lua 5.4: `MAIN_SAVE_V41_HARNESS_OK 56 views; 10 helper invocations`. Covers saving in flight, two-step load/overwrite, the `leaveflight → startday` order, restoring/verifying the 13 values, rollback on write failure, no value changes when switching fails, six full slots, corrupt slots and delete. |
 | v4.1.0 UI regressions (offline UMG mock) | **Passed (offline mock)** | `tests/test_appleui_live_mock.py`: `V401_REGRESSIONS_OK ...`, `APPLEUI_LIVE_MOCK_OK objects=385`, `APPLEUI_LIVE_MOCK_LOG_OK`, together with the real `SaveManager.lua` unit tests. These are not pixel or real-input evidence. |
 | v4.1.0 native entry signatures against the running game (read-only) | **Passed (read-only)** | `TJ20Helper.exe status` from the updated installed folder: `nativeSignatures=True`, both player limits read 20. It only read signatures/current fields; **`leaveflight/startday` were not called and no live memory was written**. |
@@ -284,7 +288,7 @@ Installation only adds the `TJ20Plus : 1` line and copies its own folder; it doe
 Not at present. There is no Thunderstore community for this demo and TJ20Plus is not a BepInEx package. Use the GitHub release ZIP and `Install.bat`.
 
 **Is there a non-Steam / full-game version?**  
-This release targets the Steam demo build `1.0.0-27472029`. Other builds are not promised to work and are rejected by the signature guard.
+This release targets the Steam demo builds `1.0.0-69052845` (UE 5.8, current) and `1.0.0-27472029` (previous). Other builds are not promised to work and are rejected by the signature guard; the bounded background retry then stops and reports unsupported.
 
 ## Repository layout
 
@@ -311,7 +315,8 @@ This release targets the Steam demo build `1.0.0-27472029`. Other builds are not
 ├─ helper_src/TJ20Helper.cs         C# source of the native helper
 ├─ redist/UE4SS_v4.0.0.zip          unmodified official UE4SS release + its license
 ├─ docs/
-│  ├─ RELEASE_NOTES_v4.1.0.md       v4.1.0 release notes
+│  ├─ RELEASE_NOTES_v4.2.0.md       v4.2.0 release notes (current)
+│  ├─ RELEASE_NOTES_v4.1.0.md       v4.1.0 release notes (historical)
 │  ├─ RELEASE_NOTES_v4.0.1.md       v4.0.1 release notes (historical)
 │  ├─ TEST_REPORT.md                test evidence and limitations
 │  ├─ ARCHITECTURE.md               reverse-engineering notes, RVAs, why two patches
@@ -320,7 +325,7 @@ This release targets the Steam demo build `1.0.0-27472029`. Other builds are not
 │  └─ screenshots/                  real Chinese and English panel screenshots
 └─ tools/
    ├─ build.ps1                     rebuild TJ20Helper.exe from source
-   └─ package.ps1                   create dist/TJ20Plus-v4.1.0.zip and its SHA-256
+   └─ package.ps1                   create dist/TJ20Plus-v4.2.0.zip and its SHA-256
 ```
 
 ## Build and package from source
@@ -333,7 +338,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\package.ps1
 ```
 
 - `tools\build.ps1` rebuilds `mod\TJ20Plus\Scripts\bin\TJ20Helper.exe` from `helper_src\TJ20Helper.cs`.
-- `tools\package.ps1` produces `dist\TJ20Plus-v4.1.0.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
+- `tools\package.ps1` produces `dist\TJ20Plus-v4.2.0.zip` and prints its SHA-256. The release ZIP contains the installer, mod, helper source, UE4SS redistribution, docs and tools.
 - Lua files are plain text interpreted by UE4SS; they need no compilation.
 
 ## Contributing, security and license

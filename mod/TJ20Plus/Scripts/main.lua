@@ -1,8 +1,9 @@
 --[[
-  多人模组 / Multiplayer Mod — TJ20Plus v4.1.0
+  多人模组 / Multiplayer Mod — TJ20Plus v4.2.0
   Author: HunNingTuu (https://github.com/k694631546-sketch)
   Source: https://github.com/k694631546-sketch/all-passengers-buckle-up-20-player-mod
-  All Passengers Buckle Up Demo (Steam build 1.0.0-27472029)
+  All Passengers Buckle Up Demo (Steam: original build 1.0.0-27472029
+  and the 2027-01-01 update, UE 5.8 CL 58210709)
 
   Feature summary
     * Raise the room limit to 20 (or anything from 6 to 20).
@@ -39,8 +40,10 @@ local ownLogPath = modRoot .. "TJ20Plus.log"
 -- Put the vendored ModMenu package first in the lookup path.
 package.path = scriptDir .. "?.lua;" .. scriptDir .. "lib\\?.lua;" .. scriptDir .. "lib\\?\\init.lua;" .. package.path
 
-local MOD_VERSION = "4.1.0"
-local GAME_BUILD = "1.0.0-27472029"
+local MOD_VERSION = "4.2.0"
+-- Informational metadata in save headers. Loading accepts saves from older
+-- game builds because the saved run fields use the stable reflected API.
+local GAME_BUILD = "1.0.0-69052845" -- Steam build shown in-game (UE 5.8 CL 58210709)
 local SAVE_SLOT_COUNT = 6
 local MIN_LIMIT, MAX_LIMIT, DEFAULT_LIMIT = 6, 20, 20
 local DEFAULT_HOTKEY = "F3"
@@ -181,6 +184,10 @@ local function detectGameLanguage()
     return "en"
 end
 
+local tick = 0
+-- A failed helper is retried OFF the game thread with exponential spacing,
+-- then left for a manual Apply. Never spawn a process from the render tick.
+local AUTO_RETRY_DELAYS = { 5, 20, 60 }
 local state = {
     target = stored.limit,
     languageMode = stored.language,
@@ -196,6 +203,8 @@ local state = {
     hotkeyNotice = nil,
     applying = false,
     helper_ok = false,
+    retry_count = 0,
+    next_retry_tick = nil,
     last_helper_msg = "",
     statusKey = "starting",
     statusLimit = nil,
@@ -576,6 +585,24 @@ local function describeApplied(limit)
     return sessionCount
 end
 
+-- Bounded, off-thread recovery for a transient startup failure (for example a
+-- helper file still being read while the game is loading). An unsupported
+-- build is permanent, so do not keep probing it every few seconds.
+local function scheduleHelperRetry()
+    local nextAttempt = state.retry_count + 1
+    local delay = AUTO_RETRY_DELAYS[nextAttempt]
+    if not delay then
+        state.next_retry_tick = nil
+        log("helper auto-retry exhausted; use Apply after updating the mod")
+        return false
+    end
+    state.retry_count = nextAttempt
+    state.next_retry_tick = tick + delay
+    log("helper auto-retry scheduled attempt=" .. tostring(nextAttempt) ..
+        " delay=" .. tostring(delay) .. "s")
+    return true
+end
+
 local function applyLimit(rawLimit, fromUser)
     local limit = clampLimit(rawLimit)
     if not limit then
@@ -600,6 +627,7 @@ local function applyLimit(rawLimit, fromUser)
         state.statusKey = "fail"
         state.statusLimit = limit
         log("helper failed for limit=" .. tostring(limit) .. " tail=" .. tostring(state.last_helper_msg) .. " synced=" .. tostring(n))
+        scheduleHelperRetry()
         return false
     end
 end
@@ -997,6 +1025,8 @@ local function applyLimitFromUi(rawLimit)
     end
     state.target = limit
     saveConfig()
+    state.next_retry_tick = nil
+    state.retry_count = 0
     state.applying = true
     state.statusKey = "applying"
     state.statusLimit = limit
@@ -1007,6 +1037,8 @@ local function applyLimitFromUi(rawLimit)
             local ok = runHelperApply(limit)
             if ok then
                 saveConfig()
+                state.next_retry_tick = nil
+                state.retry_count = 0
                 describeApplied(limit)
                 log("applied limit=" .. tostring(limit))
             else
@@ -1014,12 +1046,14 @@ local function applyLimitFromUi(rawLimit)
                 state.statusKey = "fail"
                 state.statusLimit = limit
                 log("helper failed for limit=" .. tostring(limit) .. " tail=" .. tostring(state.last_helper_msg) .. " synced=" .. tostring(n))
+                scheduleHelperRetry()
             end
         end)
         if not callOk then
             state.statusKey = "fail"
             state.statusLimit = limit
             log("UI apply worker error: " .. tostring(callErr))
+            scheduleHelperRetry()
         end
         state.applying = false
         return true
@@ -1435,8 +1469,8 @@ log("startup helper=" .. tostring(startupOk) .. " target=" .. tostring(state.tar
 initUi()
 
 -- Game-thread tick: keep existing GameSession actors and UI status in sync,
--- retry the helper if needed, and follow TJSettings.ini language changes.
-local tick = 0
+-- and follow TJSettings.ini language changes. Helper processes NEVER run on
+-- this thread: a slow/failing helper used to freeze rendering for seconds.
 LoopInGameThreadWithDelay(1000, function()
     tick = tick + 1
     if state.target then
@@ -1449,11 +1483,42 @@ LoopInGameThreadWithDelay(1000, function()
                 end
             end
         end
-        -- Retry a few times if the helper was unavailable at startup. Once it
-        -- worked, never keep poking Steam input/state.
-        if not state.helper_ok and not state.applying and tick % 3 == 0 then
-            runHelperApply(state.target)
-            if state.helper_ok then describeApplied(state.target) end
+        -- Retry a few times with growing gaps if the helper was unavailable
+        -- at startup. The process is launched in an async worker so the
+        -- render thread is never blocked. Once it worked, never poke again.
+        if not state.helper_ok and not state.applying and state.next_retry_tick
+            and tick >= state.next_retry_tick then
+            local retryLimit = state.target
+            state.next_retry_tick = nil
+            state.applying = true
+            state.statusKey = "applying"
+            state.statusLimit = retryLimit
+            log("helper auto-retry start attempt=" .. tostring(state.retry_count) .. " limit=" .. tostring(retryLimit))
+            LoopAsync(1, function()
+                local callOk, callErr = pcall(function()
+                    local ok = runHelperApply(retryLimit)
+                    if ok then
+                        saveConfig()
+                        state.next_retry_tick = nil
+                        state.retry_count = 0
+                        describeApplied(retryLimit)
+                        log("applied limit=" .. tostring(retryLimit) .. " (auto retry)")
+                    else
+                        local n = syncExistingSessions(retryLimit)
+                        state.statusKey = "fail"
+                        state.statusLimit = retryLimit
+                        log("helper auto-retry failed limit=" .. tostring(retryLimit) .. " tail=" .. tostring(state.last_helper_msg) .. " synced=" .. tostring(n))
+                        scheduleHelperRetry()
+                    end
+                end)
+                if not callOk then
+                    state.statusKey = "fail"
+                    log("helper auto-retry worker error: " .. tostring(callErr))
+                    scheduleHelperRetry()
+                end
+                state.applying = false
+                return true
+            end)
         end
     end
 
@@ -1476,7 +1541,7 @@ LoopInGameThreadWithDelay(1000, function()
         end
     end
 
-    if uiReady and (tick % 1 == 0) then
+    if uiReady and AppleUI and AppleUI.IsOpen() then
         updateUiTexts()
     end
 end)

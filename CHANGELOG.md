@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.2.0 — 2027-01-01
+
+### Fixed / 修复
+- **适配 2027-01-01 游戏更新（Steam Demo `v1.0.0-69052845`，UE 5.8 CL 58210709）**：`TJ20Helper.exe` 从单一旧构建升级为 `BuildProfile` 双配置。新配置 `ue58-58210709` 使用重新定位并通过唯一性验签的 5 个地址——人数上限指令 `0x4A2349F`（`Session.NumPublicConnections` 立即数 +4）与 `0x4A34FF2`（`GameSession.MaxPlayers` 立即数 +6）；`ReturnToLobby` `0x4A409A0`、`AirportRefresh` `0x4A3B1A0`、`BeginBoarding` `0x4A42530`。旧配置 `demo-27472029` 保留。`apply` 遍历全部配置、核对两处人数机器码后才写入；`leaveflight`/`startday` 只在对应配置的三处入口及状态布局全部验签通过后调用；未知构建仍返回非零且不写内存。
+- **更新后异常卡顿的根因**：旧版 `main.lua` 的每 3 秒一次 `tick` 在 `helper_ok=false` 时同步调用 `os.execute` 重试。游戏更新后旧辅助每次都因签名不匹配退出（退出码 3）；每条命令阻塞界面帧线程约 1–8 秒，无限重试造成持续停顿。v4.2.0 删除了帧循环里的同步重试：失败后只在 **+5 秒、+20 秒、+60 秒** 启动至多三次异步重试，之后停止并用红色状态提示，可手动再次点“应用设置”或查阅日志。手动应用仍异步；成功或手动发起新尝试会清零重试计数，成功后不再探测。
+- **降低空闲界面开销**：`tick` 仅在面板实际打开时刷新界面绑定。页脚与启动日志版本更新为 `4.2.0`，存档元数据写入游戏显示构建号 `1.0.0-69052845`。
+- **安装器与升级路径复核**：随包安装器在已有可用 UE4SS 的目录上实测覆盖安装成功，保留既有 `config.txt`、写入 `TJ20Plus : 1`，安装后的 `main.lua` 哈希与包内一致；游戏运行期间卸载按设计拒绝，不改动正在运行的游戏。新增的这一回归不涉及游戏进程。注：本机当前安全策略拒绝重新创建名为 `dwmapi.dll` 的文件，因此未能在本机重跑“全新安装 UE4SS”分支；旧版首次安装成功记录见测试报告。
+
+### Verified / 验证
+- 新辅助重新编译成功（PowerShell `.NET Framework csc`），19,968 字节。只读/实机日志：新构建 `profile=ue58-58210709 limit=20`，`status` 回读 `sessionLimit=20 gameSessionMaxPlayers=20 nativeSignatures=True`。F3 面板显示生效 20 人。
+- 真实 `main.lua`＋`SaveManager.lua` 离线 Lua 5.4 harness：`MAIN_SAVE_V42_HARNESS_OK 405 views; 15 helper invocations; retry backoff verified`。覆盖：手动应用失败后异步安排重试、`tick` 内零同步启动、精确的 5/20/60 秒退避与各一次执行、三次耗尽后不再自动调用、手动成功清除重试状态、成功后长期不重探。`test_appleui_live_mock.py` 与 `test_savemanager.py` 回归通过。
+- **用户主动操作的实机日志**（2027-01-01 15:44–15:46，新进程 PID `32248`）：启动辅助一次成功且无自动重试；`save load begin slot=1 ... mod=4.2.0`；`leaveflight ok phase=0`；`startday ok phase=1 day=5 money=3477 quota=6250 earned=6643`；`save loaded slot=1 ... phase=airport mod=4.2.0`。只读截图确认回到机场且金钱 $3,477。
+- 限制：本机仅一个 Steam 账号，没有 20 个真人账号做实机满员大厅或第二账号中途加入端到端验证；已实机确认的是两份人数上限值、F3 界面正常以及新构建的存读档全程。旧版配置与历史证据保留不变。
+
+---
+
 ## 4.1.0 — 2026-12-27
 
 ### Fixed / 修复

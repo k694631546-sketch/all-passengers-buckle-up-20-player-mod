@@ -22,9 +22,12 @@ try {
     Write-Host "Game folder: $gameRoot"
     $exe = Join-Path $win64 'TrashJet-Win64-Shipping.exe'
     $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
-    $supported = '02EFD8BA20A441A63B78250D552BBC270397A8C71C5A9C895247319E8D5F0406'
-    if ($hash -ne $supported) {
-        Write-Warning "This executable is not the build tested for TJ20Plus v4.1.0 (v1.0.0-27472029). Installation can continue, but Apply will refuse to patch unknown memory signatures."
+    $supported = @(
+        '36F6CCD0096D16670A583C209E329642FBBAC1774858D26D51EEB43B1FAD5C0E',
+        '02EFD8BA20A441A63B78250D552BBC270397A8C71C5A9C895247319E8D5F0406'
+    )
+    if ($supported -notcontains $hash) {
+        Write-Warning "This executable is not a build tested for TJ20Plus v4.2.0 (v1.0.0-69052845 or v1.0.0-27472029). Installation can continue, but Apply will refuse to patch unknown memory signatures; automatic retry is bounded and will not freeze the game."
         Write-Host "Detected SHA-256: $hash"
     }
 

@@ -1346,7 +1346,7 @@ local function build()
     S.panel = panelRoot
     addImage(S.panel, PAD, 790, INNER, 1, 0, "divider")
     S.texts.footer = addText(S.panel, PAD + 2, 796, INNER - 150, 16, "", 12, "textTertiary", {})
-    S.texts.version = addText(S.panel, W - PAD - 175, 796, 173, 16, "TJ20Plus · v4.1.0", 12, "textTertiary", { right = true })
+    S.texts.version = addText(S.panel, W - PAD - 175, 796, 173, 16, "TJ20Plus · v4.2.0", 12, "textTertiary", { right = true })
 
     -- Header drag surface: title/subtitle area, stopping before the close
     -- button and the quick-action strip. invisible to the eye, not to input.

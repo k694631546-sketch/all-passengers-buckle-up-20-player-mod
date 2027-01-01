@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Offline integration harness for the v4.1.0 anytime-save / airport-restore
+"""Offline integration harness for the v4.2.0 anytime-save / airport-restore
 logic. Runs the real main.lua + SaveManager.lua under Lua 5.4 (lupa) with the
 game objects, AppleUI and the native helper mocked. Does NOT touch the game."""
 import os, shutil, sys
@@ -52,6 +52,7 @@ FindAllOf = function(cls) if cls == "GameSession" then return { session } end re
 local real_os_execute = os.execute
 local exec_log, native_log = {}, {}
 local native_mode = "ok"
+local apply_exit = 0
 local fail_field = nil
 local game_create = true
 local gm = { GetAddress = function() return 0x180001000 end }
@@ -81,7 +82,7 @@ os.execute = function(cmd)
   if cmd:find("TJ20Helper.exe", 1, true) then
     exec_log[#exec_log + 1] = cmd
     local action = cmd:match("TJ20Helper%.exe\" ([%w]+)")
-    if action == "apply" then return 0 end
+    if action == "apply" then return apply_exit end
     native_log[#native_log + 1] = action
     -- Both entry points are verified by the real helper; this mock emulates
     -- their POST-STATE as used by main.lua's checks.
@@ -284,7 +285,77 @@ for _, th in ipairs(threads) do pcall(th.fn) end
 local apply_calls = 0
 for _, c in ipairs(exec_log) do if c:find(" apply ", 1, true) then apply_calls = apply_calls + 1 end end
 check(apply_calls >= 1, "startup helper apply was invoked")
-print("MAIN_SAVE_V41_HARNESS_OK", #views, "views;", #exec_log, "helper invocations")
+
+-- 10. Runtime resilience (v4.2.0): a failed helper must never freeze the render
+-- tick or be retried every 3 seconds forever. Retries are async, bounded and
+-- exponentially spaced; a manual Apply resets the cycle.
+fakeUI.open = true
+local tickFunc = threads[1].fn
+check(threads[1].ms == 1000, "tick thread registered at 1000 ms")
+local function applyCount()
+  local n = 0
+  for _, c in ipairs(exec_log) do if c:find(" apply ", 1, true) then n = n + 1 end end
+  return n
+end
+local function runTick(n)
+  for _ = 1, n do tickFunc() end
+end
+local function drainAsync()
+  local n = 0
+  while #async > 0 do
+    local fn = table.remove(async, 1)
+    fn()
+    n = n + 1
+  end
+  return n
+end
+apply_exit = 3
+drainAsync() -- older manual callbacks, if any
+local c0 = applyCount()
+opts.onApply("20")
+check(#async == 1, "manual failure simulation accepted and queued")
+check(applyCount() == c0, "manual apply is queued asynchronously, not run on caller thread")
+check(drainAsync() == 1 and applyCount() == c0 + 1, "manual worker invoked helper once")
+runTick(1) -- tick 2: UI reflects the worker result on the game thread
+check(fakeUI.latest.statusTone == "danger", "failed helper reports danger status")
+
+-- After the manual failure at tick 1: retries due at +5, +20, +60 seconds.
+runTick(3) -- ticks 3..5: inside the first backoff window
+check(applyCount() == c0 + 1, "no helper launched during backoff")
+check(#async == 0, "no async retry scheduled early")
+tickFunc() -- tick 6: schedule auto retry, but do not execute it on render thread
+check(applyCount() == c0 + 1, "auto retry must not spawn helper synchronously in tick")
+check(#async == 1, "auto retry was handed to async worker")
+drainAsync()
+check(applyCount() == c0 + 2, "first auto retry ran once in worker")
+runTick(19) -- ticks 7..25
+check(applyCount() == c0 + 2, "second retry waits 20 seconds (no 3s hammering)")
+tickFunc() -- tick 26
+check(applyCount() == c0 + 2 and #async == 1, "second retry scheduled off-thread")
+drainAsync()
+check(applyCount() == c0 + 3, "second auto retry ran once")
+runTick(59) -- ticks 27..85
+check(applyCount() == c0 + 3, "third retry waits 60 seconds")
+tickFunc() -- tick 86
+check(applyCount() == c0 + 3 and #async == 1, "third retry scheduled off-thread")
+drainAsync()
+check(applyCount() == c0 + 4, "third auto retry ran once")
+runTick(60) -- ticks 87..146
+check(applyCount() == c0 + 4 and #async == 0, "auto retry stops after three attempts")
+
+-- Manual Apply remains available and success permanently stops probing.
+apply_exit = 0
+opts.onApply("18")
+check(#async == 1, "manual Apply after exhaustion accepted and queued")
+drainAsync()
+check(applyCount() == c0 + 5, "manual Apply ran one helper call")
+runTick(1) -- refresh UI on the game thread
+check(fakeUI.latest.statusTone == "success" and fakeUI.latest.statusText:find("18", 1, true) ~= nil,
+      "successful manual Apply restores ready status")
+runTick(200)
+check(applyCount() == c0 + 5 and #async == 0, "successful helper is never re-probed")
+check(tostring(fakeUI.latest.applying) == "false" or fakeUI.latest.applying == false, "applying flag cleared")
+print("MAIN_SAVE_V42_HARNESS_OK", #views, "views;", #exec_log, "helper invocations; retry backoff verified")
 '''
 try:
     lua.execute(lua_script)

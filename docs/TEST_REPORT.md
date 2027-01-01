@@ -1,25 +1,51 @@
-# TJ20Plus v4.1.0 测试报告（含 2026-12-27 用户实机确认、离线自动化与 v4.0.1 / v4.0.0 / v3.2.1 / v3.2.0 / v3.1.0 / v3.0.0 / v2.0.0 历史记录）
+# TJ20Plus v4.2.0 测试报告（含 2027-01-01 新版实机验证与 v4.1.0 / v4.0.1 / v4.0.0 / v3.x / v2.0.0 历史记录）
 
-测试日期：2026-12-26 至 2026-12-27（Asia/Singapore，UTC+8）；v4.1.0 文档/离线验证 2026-12-27 晚  
-环境：Windows x64；Steam 正版 **ALL PASSENGERS BUCKLE UP Demo**，AppID `5734740`，游戏构建 **v1.0.0-27472029**  
+测试日期：2026-12-26 至 2027-01-01（Asia/Singapore，UTC+8）；v4.2.0 更新适配、回归与实机验证 2027-01-01 下午
+环境：Windows x64；Steam 正版 **ALL PASSENGERS BUCKLE UP Demo**，AppID `5734740`。当前验证构建 **v1.0.0-69052845**（2027-01-01 更新，UE 5.8 CL 58210709）；历史验证构建 **v1.0.0-27472029**（v4.1.0 及以前）
 游戏目录：`E:\steam\steamapps\common\ALL PASSENGERS BUCKLE UP Demo`
 
-## 1. 被测/发布文件指纹
+## 1. 被测/发布文件指纹（v4.2.0 当前）
 
 | 文件 | SHA-256 |
 |---|---|
-| 原版 `TrashJet-Win64-Shipping.exe`（未修改磁盘文件） | `02EFD8BA20A441A63B78250D552BBC270397A8C71C5A9C895247319E8D5F0406` |
+| 更新后游戏 `TrashJet-Win64-Shipping.exe`（170,912,768 字节，FileVersion `++UE5+Release-5.8-CL-58210709`，未修改磁盘文件） | `36f6ccd0096d16670a583c209e329642fbbac1774858d26d51eeb43b1fad5c0e` |
+| 旧游戏 `TrashJet-Win64-Shipping.exe`（历史记录） | `02EFD8BA20A441A63B78250D552BBC270397A8C71C5A9C895247319E8D5F0406` |
 | 官方 `UE4SS_v4.0.0.zip` | `251AD0D1381A241750E036F5918CBF2B5D7EC58EBC608CB2DD09D459D0C81E45` |
-| `TJ20Helper.exe`（v4.1.0 最终源码重建，随开源发布包） | `bc24a3f2a8fba3ead41002f1195f8ce60ead8bd12a0a9d0ae52d3dace1c03028` |
-| `TJ20Helper.cs`（v4.1.0 源码） | `9e5af91cb56b3bb660b8986b66fbdbe4ed564a48276aa00aca28d0478de28847` |
-| 最终 `TJ20Plus-v4.1.0.zip` | 见发布目录 `dist/` 同名 `.sha256` 文件、包内 `SHA256SUMS.txt` 及最终回复（最终 ZIP 哈希见构建后的 `.sha256`；该文件不在自身内部） |
-| `SaveManager.lua`（v4.0.0） | `a97a8ff4bc2b9053da76e45941c8db13649403e00226266857a9b66528e3877c` |
-| `main.lua`（v4.1.0） | `7520633adc229af3a08e55e926b575b55da7e51ba7405bf1daaee988d22504fe` |
-| `AppleUI.lua`（v4.1.0） | `22bdb1b667faf90365762c2e1d2b382d2aedba76e31cab6e3a59a4b7746a96e4` |
+| 最终 `TJ20Helper.exe`（v4.2.0 双配置，19,968 字节） | `8f57b2779c9f0446058622e230f772b432614756ce73c929586610c4ebce87e0` |
+| `helper_src/TJ20Helper.cs`（v4.2.0 源码） | `83433f5a37e9d71685ef056a269ca0111143818c1755df33e11a447a5fb192ae` |
+| 最终 `main.lua`（v4.2.0） | `9fbe257de964469db477d70690ab427add2b29b6275c996d096ee88c2084fbb0` |
+| 最终 `AppleUI.lua`（v4.2.0） | `d100f61dffce62e884ad6f6e273973ba3614e61a150786da308998bfd59c6c13` |
 | `SaveManager.lua`（沿用 v4.0.0） | `a97a8ff4bc2b9053da76e45941c8db13649403e00226266857a9b66528e3877c` |
-| `tests/test_main_saves.py`（v4.1.0） | `e85a110c0d34dbf46985240bc31a26f6743eb0cc88577e7f96a85764a5f1aa53` |
+| `tests/test_main_saves.py`（v4.2.0） | `a9003cb57e2ee04b21ca6eea5b35ee4ed8c958cec14a184374be7f45b4d0b778` |
 | `tests/test_savemanager.py` | `015597f696911663800d00d26a86e223236ff7a8bea38f87b8698273d9554ef7` |
-| `tests/test_appleui_live_mock.py`（保留 v4.0.1 回归并加 v4.1 桩） | `169f23a0e735e4d4ddb76511e02e3682b9816c7320685faa24e4b323a70d130f` |
+| `tests/test_appleui_live_mock.py`（保留 v4.0.1/v4.1 回归） | `169f23a0e735e4d4ddb76511e02e3682b9816c7320685faa24e4b323a70d130f` |
+| 最终 `TJ20Plus-v4.2.0.zip` | 见 `dist/TJ20Plus-v4.2.0.zip.sha256` 与最终回复；ZIP 内部清单为 `SHA256SUMS.txt`（ZIP 自身哈希不能写入自身） |
+
+历史 v4.1.0 指纹：`TJ20Helper.exe` `bc24a3f2…`，`TJ20Helper.cs` `9e5af91c…`，`main.lua` `7520633a…`，`AppleUI.lua` `22bdb1b6…`，`tests/test_main_saves.py` `e85a110c…`；完整值见 Git 历史或 v4.1.0 发布标签（commit d7c02ca）。上表是当前可复现的最终文件。
+
+## 0-Y. v4.2.0 新版适配与卡顿修复（2027-01-01；实机日志＋离线自动化）
+
+### 0-Y.1 更新后失效与卡顿的根因证据
+
+- 游戏已在磁盘/运行中更新为显示版本 `v1.0.0-69052845`，exe FileVersion `++UE5+Release-5.8-CL-58210709`，大小 170,912,768 字节（旧版不同）。旧辅助只认识 `1.0.0-27472029` 固定 RVA/机器码，对新版 `apply` 返回 exit 3；`TJ20Helper.log`：`15:34:32.896 signature mismatch pid=14980 s=0D-18-42-EA-02-EB-03-0F g=00-00-10-C7-44-24-28-08-00-00`。
+- 旧 `main.lua` 的 `tick` 在 `helper_ok=false` 时每 3 秒同步调用一次 `os.execute(... apply ...)`。安装日志中成对调用/结果相隔约 1–8 秒（如 15:32:16 调用→15:32:21 返回），同步阻塞期间游戏画面停滞；无限重试使卡顿持续。这是更新触发的失败重试路径缺陷，不是机器硬件问题。
+- 修复后 `tick` 只触发已到期的单次异步重试：`applyLimit` 失败安排 +5 秒、再 +20 秒、再 +60 秒，最多三次后停止；手动应用/手动成功清除计数；成功后不重探。空闲 UI 绑定只在面板打开时刷新。启动时仍只调用一次辅助（15:44:31 调用→15:44:32 成功），新版一次即成功，故无重试。
+
+### 0-Y.2 验收记录
+
+| 编号 | 项目 | 结果 | 证据 |
+|---|---|---|---|
+| V42-1 | 新版辅助双配置验签与编译 | **PASS** | `tools/build.ps1` 重编译 19,968 字节；`status`：`OK pid=32248 base=0x7FF7972E0000 profile=ue58-58210709 sessionLimit=20 gameSessionMaxPlayers=20 nativeSignatures=True`；新构建两处人数指令与三处 native 入口签名匹配。 |
+| V42-2 | 新版实机启动应用与 F3 显示 | **PASS（实机）** | 2027-01-01 15:44:31–32 `TJ20Plus.log`：`startup helper=true target=20 version=4.2.0`；辅助日志 `applied pid=32248 profile=ue58-58210709 limit=20 session=48-C7-45-98-14-00-00-00 gamesession=C7-80-AC-02-00-00-14-00-00-00`。只读截图 `docs/screenshots/panel-v4.2.0-new-build-zh.jpg` 显示版本号 1.0.0-69052845、绿色“设置已生效：20 人”、页脚 TJ20Plus v4.2.0。 |
+| V42-3 | 卡顿修复离线回归 | **PASS（真实 main.lua，Lua 5.4 桩）** | `python tests/test_main_saves.py`：`MAIN_SAVE_V42_HARNESS_OK 405 views; 15 helper invocations; retry backoff verified`。确认 `tick` 无 helper 调用；离线失败精确触发 5/20/60 秒三次、各一次；耗尽后不再自动；成功后 200 帧不再探测。 |
+| V42-4 | UI 与 SaveManager 回归 | **PASS（离线）** | `tests/test_appleui_live_mock.py` 输出 `V401_REGRESSIONS_OK sliderZ=1200 uiScale=1.80 leftDelta=496.0`、`APPLEUI_LIVE_MOCK_OK objects=385`、`APPLEUI_LIVE_MOCK_LOG_OK`。`PYTHONPATH='../_work/pylibs' python tests/test_savemanager.py` 输出 `savemanager tests OK`。最终 `main.lua`（改了存档元数据构建号）下重跑通过。 |
+| V42-5 | 实机启动后无同步重试、游戏正常运行 | **PASS（实机日志/只读观察）** | 15:44:32 后安装日志无 `helper auto-retry`；只读截图显示大厅 FPS 约 110、F3 可打开，用户可正常操作。没有向游戏注入或附加调试器。 |
+| V42-6 | 新版实机读档回存档当天机场 | **PASS（用户主动操作，只读日志/截图）** | 15:46:02–08 `TJ20Plus.log`：`save load begin slot=1 guard=before-load.tjsave mod=4.2.0` → `helper native leaveflight ... exit0 ok` (`phase=0 staging=False`) → `helper native startday ... exit0 ok` (`phase=1 day=5 money=3477 quota=6250 earned=6643`) → `save loaded slot=1 guard=before-load.tjsave phase=airport mod=4.2.0`。只读截图 `airport-loaded-v4.2.0-new-build-zh.jpg` 显示机场与 $3,477。 |
+| V42-7 | 安装包与文档完整性 | **PASS（离线构建）** | `tools/package.ps1` 生成最终 v4.2.0 ZIP、两份 `.sha256`、包内 `SHA256SUMS.txt`；解压后逐条目检查 CRC、必需文件、无日志/私密截图残留，并核对清单中的 main.lua / AppleUI.lua / SaveManager.lua / helper exe / helper 源码 / UE4SS 六个哈希。实际哈希/大小见最终回复与 `.sha256`。 |
+| V42-9 | 成品 ZIP 升级安装分支（假游戏目录）与全新安装限制 | **升级分支 PASS；全新 UE4SS 分支本轮未复验** | 最终 ZIP 解压到工作区临时 `_smoke_final`，假游戏目录内预置两个“已有 UE4SS”标记（目录桩 `dwmapi.dll` 与文本桩 `ue4ss\UE4SS.dll`，不含真实加载器），并放旧 `config.txt` 哨兵。实际运行包内 `Install.ps1 -GameDir … -NoPause`：输出 `Existing UE4SS detected; leaving it untouched.`、`Preserved existing config.txt.`，成功安装 v4.2.0；`main.lua` 哈希与包内相同，`mods.txt` 为 `TJ20Plus : 1`，旧配置哨兵保留。随后运行 `Uninstall.ps1`：因用户游戏正在运行按设计拒绝（退出码 2），模组仍在；测试未终止游戏，假目录随后清除。注：本机当前安全策略拒绝我们的进程新建名为 `dwmapi.dll` 的文件（PowerShell/.NET 的 `ExtractToDirectory`/`File.Create`、Python `open`、重命名到该名字均 Access Denied；旧版 `Install.ps1` 未改动），因此没有在本机重跑随包 UE4SS 的全新安装或完成卸载清理；历史全新安装 PASS 见 V321-5/V32-6。该限制不影响本机已安装且正在使用的真实环境。 |
+| V42-8 | 20 个真人账号满员大厅、第二账号中途加入端到端 | **本机未验证（沿用已知限制）** | 仅一个 Steam 账号。新版实机回读的是两份内存上限均为 20，未实际联机 20 人；中途加入机制与旧版相同（提高两处上限并保留进行中可加入大厅），不能把内存值验证说成 20 人联机实测。 |
+
+补充：实机加载的 `main.lua` 是启动时写入磁盘的版本 `8d6adf40a86cf44c3976967be0ec765b5569b860d4ef34f2af32ae1312f951af`；之后最终源码只把仅供存档元数据的 `GAME_BUILD` 常量改为 `1.0.0-69052845`（最终 SHA-256 `9fbe257d…`），执行逻辑、补丁、UI 完全相同，最终源码已重跑 V42-3/4 并通过。未重启正在被用户使用的游戏进程。
 
 ## 0-X. v4.1.0 随时存档 / 读档回到存档日机场（2026-12-27 晚；离线自动化 + 只读签名核对 + **用户实机确认**）
 

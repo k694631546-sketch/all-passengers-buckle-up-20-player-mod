@@ -1,9 +1,9 @@
-# Create dist/TJ20Plus-v4.1.0.zip from the release files.
+# Create dist/TJ20Plus-v4.2.0.zip from the release files.
 # Author: HunNingTuu | Licensed under the MIT License (see LICENSE).
 # ASCII-only for Windows PowerShell 5.1 safety.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$version = '4.1.0'
+$version = '4.2.0'
 $name = "TJ20Plus-v$version"
 $dist = Join-Path $root 'dist'
 $stage = Join-Path $dist $name
@@ -15,7 +15,7 @@ $required = @(
     'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md',
     'docs\TEST_REPORT.md', 'docs\ARCHITECTURE.md', 'docs\SHARING.md',
     'docs\ModMenu-LOCAL-CHANGES.md',
-    'docs\RELEASE_NOTES_v4.1.0.md',
+    'docs\RELEASE_NOTES_v4.2.0.md',
     'redist\UE4SS_v4.0.0.zip',
     'mod\TJ20Plus\Scripts\lib\ModMenu\LICENSE',
     'mod\TJ20Plus\Scripts\lib\AppleUI.lua',
@@ -44,7 +44,12 @@ if (Select-String -LiteralPath (Join-Path $root 'mod\TJ20Plus\Scripts\SaveManage
 Write-Host "Staging $name..."
 
 if (-not (Test-Path -LiteralPath $dist)) { New-Item -ItemType Directory -Path $dist -Force | Out-Null }
-if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+if (Test-Path -LiteralPath $stage) {
+    # Directory.Delete is deterministic here; Windows PowerShell 5.1 Remove-Item
+    # on a populated staged tree occasionally stalls indefinitely.
+    Get-ChildItem -LiteralPath $stage -Recurse -Force -File | ForEach-Object { $_.Attributes = 'Normal' }
+    [IO.Directory]::Delete($stage, $true)
+}
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
 
 foreach ($f in @('Install.bat', 'Install.ps1', 'Uninstall.bat', 'Uninstall.ps1', 'README.md', 'README.zh-CN.md', 'LICENSE', 'NOTICE.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'CODE_OF_CONDUCT.md')) {

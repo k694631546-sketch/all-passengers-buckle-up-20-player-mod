@@ -1,4 +1,6 @@
-# TJ20Plus 技术架构与逆向记录
+﻿# TJ20Plus 技术架构与逆向记录
+
+> **v4.2.0 说明（当前）：** `helper_src/TJ20Helper.cs` 用 `BuildProfile[] PROFILES` 同时支持旧构建 `1.0.0-27472029`（配置名 `demo-27472029`）与 2027-01-01 Steam 更新 `1.0.0-69052845`（显示构建号；exe FileVersion `++UE5+Release-5.8-CL-58210709`，配置名 `ue58-58210709`）。新配置：建房人数设置指令 RVA `0x4A2349F`（`Session.NumPublicConnections` 立即数在 +4），`ATJGameMode::InitGameState` 的 `GameSession.MaxPlayers` 写入指令 RVA `0x4A34FF2`（立即数在 +6）；`ReturnToLobby(GM,0)` RVA `0x4A409A0`、`AirportRefresh(GM)` RVA `0x4A3B1A0`、`BeginBoarding(GM)` RVA `0x4A42530`。`apply` 只对有完整两处人数签名且取值命中 `C7 45 ?? imm32` / `C7 80 ?? ?? ?? ?? imm32` 模式的配置写入；`leaveflight`/`startday` 用选中配置的三处 UFunction 入口签名（48 字节）及 `GameMode+0x308 == GameState` 作为门禁。新 exe 大小 170,912,768 字节，SHA-256 `36f6ccd0096d16670a583c209e329642fbbac1774858d26d51eeb43b1fad5c0e`；旧配置与旧证据保持不变。**卡顿修复：** 旧 v4.1.0 的 `tick` 在 `helper_ok=false` 时每 3 秒同步 `os.execute`，更新后旧辅助每次 exit 3 并阻塞帧线程约 1–8 秒，形成无限冻结。v4.2.0 只在 `applyLimit` 失败后用 `AUTO_RETRY_DELAYS={5,20,60}` 安排 `LoopAsync` 异步重试；`tick` 只触发一次已到期的异步任务，绝不启动进程；最多 3 次后停止，手动应用成功或手动发起新尝试清零。界面绑定仅在面板打开时刷新。该规则由真实 `main.lua` 的 Lua 5.4 harness 验证；更新后实机启动辅助一次成功，用户主动存读档日志和只读截图亦证实新配置正常工作。
 
 > **v4.1.0 说明：** 存档不再以 `bStaging == true` 为门槛：`main.lua` 的 `getSaveGame` 只要读到 `TJGameState` 就允许存档编码；`captureRunSnapshot` 仍只读 13 项白名单标量，不写入阶段和计时器。读档顺序为：备份 `before-load.tjsave` → 验签辅助 `leaveflight` 调 `ReturnToLobby(GM,0)`(RVA `0x4A52D70`) 与 `AirportRefresh(GM)`(RVA `0x4A4D6D0`) → Lua 清 `bStaging / StartAt / TurnAt` → 写回并回读 13 项 → 验签辅助 `startday` 调 `BeginBoarding(GM)`(RVA `0x4A548E0`) 进入当天机场 → 最终校验及必要时单次重写。`StartDay` 不在读档链里，`BeginBoarding` 本身把 `Phase` 设为 Boarding(1)；`ReturnToLobby(GM,0)` 的 `dl=0` 表示不强制结束该天。三个入口的机器码签名、`GameMode+0x308 == GameState`、进程路径均由 `TJHelper.cs` 在执行前校验。该流程在本机 Demo 构建 `1.0.0-27472029` 上通过离线模拟、只读签名核对，并已于 2026-12-27 22:54 在用户实机（PID 31688）成功执行：日志显示 `leaveflight ok`、`startday ok`，最终 `phase=airport`、`day=2`、`money=328`、`quota=1500`、`earned=328`；用户随后确认“可以用了”。细节与证据见 `TEST_REPORT.md` §0-X。
 
@@ -175,12 +177,12 @@ C7 80 AC 02 00 00 06 00 00 00   mov dword ptr [rax+0x2AC], 6   ; rax = GameSessi
 
 ## 5. 游戏更新后怎么办
 
-Shipping 版没有公开 PDB；本工程的 RVA 来自对本机 `v1.0.0-27472029` 的静态反汇编与实时读取。更新后：
+Shipping 版没有公开 PDB；本工程的 RVA 来自对本机 `v1.0.0-27472029` 与更新后 `v1.0.0-69052845` 的静态反汇编、验签和实时读取。v4.2.0 起更新适配流程为：
 
-1. 先用 `TJ20Helper.exe status` 看是否 `signature_settings/signature_gamesession` 失败（通常立即知道）。
-2. 在新 exe 中定位建房设置 `NumPublicConnections` 和 `ATJGameMode::InitGameState` 的 `GameSession.MaxPlayers` 写入；可用字符串 `"TJSTATE"`/`"Opening the gate..."`、UE 反射/对象转储存定位。
-3. 更新 `helper_src/TJ20Helper.cs` 的 RVA 与签名，运行 `tools/build.ps1` 重编译，复测（README 的更新适配说明）。
-4. 在未确认前不要删除 helper 的签名校验直接盲写；不同版本偏移不同会破坏代码执行。
+1. 先用 `TJ20Helper.exe status` 看选中的配置名、`nativeSignatures`、两处人数上限值；`apply` 对每个已知 `BuildProfile` 依次验签，全不匹配才 exit 3。
+2. 在新 exe 中定位建房设置 `NumPublicConnections` 和 `ATJGameMode::InitGameState` 的 `GameSession.MaxPlayers` 写入；可用字符串 `"TJSTATE"`/`"Opening the gate..."`、UE 反射/对象转储存定位。新 UE5.8 指令模式为 `C7 45 ?? imm32` 和 `C7 80 ?? ?? ?? ?? imm32`；从旧版日志已知的 GameMode/GameState 继续定位三个 UFunction exec 入口并用 48 字节机器码确认。
+3. 把新 RVA 与完整唯一机器码加入 `PROFILES`，保留旧配置；运行 `tools/build.ps1` 重编译，先 `status` 只读验签，再在用户允许时实机测试。未知构建始终拒绝，不能直接盲写。
+4. 当前 v4.2.0 新配置证据：实机启动 `applied pid=32248 profile=ue58-58210709 limit=20`；`status` `sessionLimit=20 gameSessionMaxPlayers=20 nativeSignatures=True`；用户主动存读档 `leaveflight ok` → `startday ok` → `save loaded slot=1 ... phase=airport mod=4.2.0`。失败重试规则见顶部 v4.2.0 说明。
 
 ## 6. 逆向/调试参考（开发者环境，不在发行包中）
 
