@@ -66,9 +66,17 @@ the compiled helper are in [`docs/SOURCE_AND_BUILD.md`](../docs/SOURCE_AND_BUILD
 
 ## Compliance notes
 
-- This game has **no Vortex extension** on Nexus Mods; existing mods all use
-  manual "merge `TrashJet` into the game root" installation. The archive root
-  therefore mirrors the game root.
+- **Use Manual Download, not Vortex.** This game (Nexus game ID `11544`) has no
+  Vortex game extension, so its Files tabs show only a "Manual download" button
+  (verified on <https://www.nexusmods.com/allpassengersbuckleup/mods/4?tab=files>).
+  Vortex needs a JavaScript game extension per title; the "Supported by Vortex"
+  checkbox in the mod index is a site-wide filter, not support for this game, and
+  the header's "Download App" refers to the discontinued Nexus Mods App. See
+  [`docs/NEXUSMODS.md`](../docs/NEXUSMODS.md) for the full verification.
+- Existing mods all use manual "merge `TrashJet` into the game root" installation.
+  The archive root therefore mirrors the game root, which is also Nexus's official
+  "pack it relative to the game base folder" rule for Vortex-compatible archives —
+  so the layout is future-proof if a game extension is ever written.
 - `mods.txt` carries `TJ20Plus : 1` plus UE4SS defaults. `README_INSTALL.txt`
   tells users with other UE4SS mods to back up and merge instead of overwriting.
 - `TJ20Helper.exe` is a compiled, fully offline helper. Its C# source and build

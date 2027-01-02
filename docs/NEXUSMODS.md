@@ -15,7 +15,7 @@ Mod: **TJ20Plus v4.2.0** · Author: **HunNingTuu** · Licence: **MIT**
 | 2 | **No nested archives** — an inner `.zip` cannot be scanned | RE-UE4SS v4.0.0 is **extracted** into `TrashJet\Binaries\Win64\`; no `.zip`/`.7z`/`.rar` inside either mod ZIP |
 | 3 | No password protection | None |
 | 4 | Archive previewable by the scanner | Standard ZIP; `tools\package-nexus.ps1` writes entries explicitly |
-| 5 | Root mirrors the game root (this game has no Vortex extension) | `TrashJet\Binaries\Win64\ue4ss\Mods\TJ20Plus\Scripts\main.lua`; user merges `TrashJet` into the game root |
+| 5 | Root mirrors the game root ("pack it relative to the game base folder" — the official Vortex packaging rule) | `TrashJet\Binaries\Win64\ue4ss\Mods\TJ20Plus\Scripts\main.lua`; no extra wrapper folder, no `fomod`/`Submodule.xml`; user merges `TrashJet` into the game root |
 | 6 | No `.bat`/`.ps1` installer executables in the mod file | "NexusClean" layout; `Install.bat`/`Install.ps1` stay on GitHub only |
 | 7 | README / documentation | Bilingual `README_INSTALL.txt` at the ZIP root, plus the Nexus page description |
 | 8 | Copyright and credits | `LICENSE.txt` (MIT), `CREDITS.txt`, `ue4ss\LICENSE`, `ModMenu\LICENSE`, `NOTICE.md` on GitHub |
@@ -25,6 +25,40 @@ Mod: **TJ20Plus v4.2.0** · Author: **HunNingTuu** · Licence: **MIT**
 | 12 | 2026 AI policy: AI-assisted content must be disclosed | "AI disclosure" section in the page description, `CREDITS.txt` and the Nexus AI disclosure field |
 | 13 | No persistent-multiplayer disruption | Memory-only patch on the host; no server-side or save-file changes |
 | 14 | Single file ≤ 5 GB | Both ZIPs are ~10–30 MB |
+
+### Vortex / Mod Manager Download — verified state (2027-01-02)
+
+**This game is not Vortex-supported.** Nexus game ID `11544` (`allpassengersbuckleup`) has no
+official or community Vortex **game extension**, so its mod pages do **not** render a
+"Mod Manager Download" / "Vortex" button. A direct check of an existing mod's Files tab
+(<https://www.nexusmods.com/allpassengersbuckleup/mods/4?tab=files>) shows **only
+"Manual download"**, plus "Preview file contents" and "Version history". All 9 mods in
+this game's index are installed by hand ("extract `TrashJet` to game root", "merge the
+TrashJet folder"), and the site-wide "Supported by Vortex" filter matches nothing here.
+
+Why: Vortex does not auto-detect games — a JavaScript game extension must be written for
+each title (Nexus staff: "Vortex is not magic. It cannot suddenly support new games
+unless someone writes a JavaScript extension for the game"). A community extension page
+states the rule verbatim: "Tyranny has no official Vortex support, so Nexus shows no
+**Mod Manager Download** button for Tyranny mods." The "Download App" header link is a
+different, discontinued product (Nexus Mods App development stopped 2026-01-14); the
+"Supported by Vortex" checkbox is a site-wide filter, not proof of support for this game.
+
+Consequences for this release:
+
+- The **supported flow is Manual Download → extract → merge `TrashJet` → launch → F3**,
+  exactly what `README_INSTALL.txt` describes. Do not tell users to look for a Vortex button.
+- The archive **is** Vortex-compatible in *layout*: it is packed relative to the game base
+  folder, which is Nexus's own "How to make your mods Vortex compatible" rule. If a game
+  extension is published later, the package needs no structural change.
+- Even with a future extension, Vortex deploys via hard links from a staging folder. The
+  bundled loader (`dwmapi.dll`, `UE4SS.dll`), the shared `mods.txt`, and UE4SS writing
+  configs/logs into `ue4ss\` are exactly the kind of files that cause deployment conflicts
+  and "External changes" warnings. That is why this game's existing mods use manual install
+  and ask users to back up `mods.txt`. Do not promise Vortex management of the loader.
+- If an extension ever appears, note that Nexus only shows the manager button for a
+  **single main file** or a file explicitly marked as the "main Vortex file". Our two files
+  (Full + Clean) would need the Full file marked accordingly.
 
 ### Why not just upload the GitHub release ZIP?
 

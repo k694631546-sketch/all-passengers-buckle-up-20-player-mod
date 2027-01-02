@@ -15,6 +15,8 @@
 
 两个模组 ZIP 的游戏内功能完全相同，**只下载其中一个**。
 
+> **请用 N 网页面的「Manual download / 手动下载」按钮。** 该游戏（Nexus game ID 11544）没有 Vortex 游戏扩展，Files 页不会显示「Mod Manager Download / Vortex」按钮（已在 [现有 mod 的 Files 页](https://www.nexusmods.com/allpassengersbuckleup/mods/4?tab=files) 核实）；页面头的 "Download App" 是已停更的 Nexus Mods App，"Supported by Vortex" 是站点通用筛选项，都不是本游戏可用管理器的证据。详见 [`docs/NEXUSMODS.md`](NEXUSMODS.md)。
+
 ## 三步安装 / Install in 3 steps
 
 1. **完全退出游戏**。
@@ -42,7 +44,7 @@
 ```text
 5c090575c673e9a9d00fde5814beb068e42f4650c2a3b729d2c2512fcde769a9  TJ20Plus-v4.2.0-NexusFull-UE4SS.zip
 65e6da46b51f80e75cfd3ce07bc9696401da670cef231f5aac1105cfce92986d  TJ20Plus-v4.2.0-NexusClean.zip
-e5d0aacebbec6f85cd4b9b8e56a150c6acc5972751fd238a571dba6a3cf68db7  TJ20Plus-v4.2.0-Nexus-Source.zip
+2da865e6407f9bf60535bde242afcfc8c592966d8b02f2617bef4d0538abbc0b  TJ20Plus-v4.2.0-Nexus-Source.zip
 ```
 
 校验：`certutil -hashfile <文件> SHA256`
@@ -60,6 +62,6 @@ e5d0aacebbec6f85cd4b9b8e56a150c6acc5972751fd238a571dba6a3cf68db7  TJ20Plus-v4.2.
 
 ## English
 
-This is the **Nexus Mods-formatted build of TJ20Plus v4.2.0**, not a new mod version. The regular one-click installer release is at `v4.2.0`. Download `TJ20Plus-v4.2.0-NexusFull-UE4SS.zip` (main file, bundled RE-UE4SS v4.0.0) or `TJ20Plus-v4.2.0-NexusClean.zip` (mod only, for existing UE4SS users) — never both. Fully exit the game, extract the ZIP to any folder, merge the `TrashJet` folder into the game root `...\steamapps\common\ALL PASSENGERS BUCKLE UP Demo\`, launch through Steam and press **F3**. The included bilingual `README_INSTALL.txt` covers usage, uninstall and troubleshooting; back up `mods.txt` first if you use other UE4SS mods.
+This is the **Nexus Mods-formatted build of TJ20Plus v4.2.0**, not a new mod version. The regular one-click installer release is at `v4.2.0`. **Use the "Manual download" button** — this game has no Vortex game extension, so no "Mod Manager Download" button exists on its Files tabs. Download `TJ20Plus-v4.2.0-NexusFull-UE4SS.zip` (main file, bundled RE-UE4SS v4.0.0) or `TJ20Plus-v4.2.0-NexusClean.zip` (mod only, for existing UE4SS users) — never both. Fully exit the game, extract the ZIP to any folder, merge the `TrashJet` folder into the game root `...\steamapps\common\ALL PASSENGERS BUCKLE UP Demo\`, launch through Steam and press **F3**. The included bilingual `README_INSTALL.txt` covers usage, uninstall and troubleshooting; back up `mods.txt` first if you use other UE4SS mods.
 
 The archive root mirrors the game root (this game has no Vortex extension), UE4SS is extracted so there are no nested archives, and no installer scripts are shipped — all to satisfy Nexus Mods file rules. `LICENSE.txt` (MIT), `CREDITS.txt` (third-party credits, permissions, AI disclosure) and SHA-256 sidecars are included. Source-only ZIP and build instructions are provided for quarantine review.
